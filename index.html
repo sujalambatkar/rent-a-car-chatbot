@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pet Shop Chatbot</title>
+<meta name="claude:search" content="A pet shop chatbot lesson for students. Tick topics, train a small neural network in the browser, then type questions to see what the bot learned.">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.45; background: #eef4ff; color: #1d2540; }
+  main { max-width: 700px; margin: 0 auto; padding: 16px; }
+  h1 { text-align: center; margin: 8px 0; }
+  h2 { font-size: 1.2rem; margin: 0 0 8px; }
+  button { font: inherit; font-weight: 600; border: 2px solid #2748c9; border-radius: 10px; background: #2748c9; color: #fff; padding: 10px 18px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .tabs { display: flex; gap: 8px; margin: 12px 0; }
+  .tabs button { flex: 1; background: #fff; color: #2748c9; }
+  .tabs button[aria-selected="true"] { background: #2748c9; color: #fff; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+  .topic { border: 2px solid #d5def5; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
+  .topic label { display: block; font-weight: 700; cursor: pointer; }
+  .topic p { margin: 4px 0 0 28px; font-size: .9rem; }
+  input { width: 18px; height: 18px; margin-right: 8px; }
+  .bar { background: #e5ecff; border-radius: 8px; height: 16px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: #2748c9; }
+  .row { display: flex; gap: 8px; }
+  #say { flex: 1; min-width: 0; width: auto; height: auto; margin: 0; font: inherit; padding: 9px; border: 2px solid #b9c6e8; border-radius: 10px; }
+  .asked { font-weight: 700; margin-top: 14px; }
+  .answer { background: #e5ecff; border-radius: 10px; padding: 10px 14px; margin-top: 4px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pet Shop Chatbot</h1>
+  <p style="text-align:center">Teach the chatbot, then test it.</p>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabTrain" aria-selected="true">1. Train</button>
+    <button role="tab" id="tabTest" aria-selected="false">2. Test</button>
+  </div>
+
+  <section id="train" role="tabpanel">
+    <div class="card">
+      <h2>Step 1: Choose what to teach</h2>
+      <p>Tick at least 2 topics. The bot learns one question for each topic.</p>
+      <div id="topics"></div>
+    </div>
+    <div class="card">
+      <h2>Step 2: Train</h2>
+      <button id="trainBtn">Train the bot</button>
+      <p id="status" aria-live="polite">The bot has not learned anything yet.</p>
+      <div class="bar"><div id="fill"></div></div>
+    </div>
+  </section>
+
+  <section id="test" role="tabpanel" hidden>
+    <div class="card">
+      <h2>Ask the bot</h2>
+      <p id="warn"></p>
+      <form class="row" id="form">
+        <input type="text" id="say" placeholder="Type your question" aria-label="Your question" autocomplete="off">
+        <button id="ask">Ask</button>
+      </form>
+      <div id="chat" aria-live="polite"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+// topic name, the one question the bot learns, the bot's answer
+const TOPICS = [
+  ["Saying hello", "Hello", "Hello! Welcome to our pet shop."],
+  ["Animals we have", "Which animals do you sell?", "We have puppies, kittens, rabbits, fish and birds."],
+  ["Pet food", "Do you have pet food?", "Yes, we have food and treats for all our animals."],
+  ["Opening hours", "What time do you open?", "We are open every day from 9 in the morning to 7 in the evening."],
+  ["Shop location", "Where is your shop?", "We are on Main Street, next to the library."],
+  ["Washing", "Can you wash my dog?", "Yes, we can give your pet a bath."],
+  ["Vet and health", "My pet is sick", "A vet visits our shop on Saturdays. If your pet is very sick, see a vet right away."],
+  ["Saying goodbye", "Bye", "Goodbye! Have a great day with your pet."]
+].map(([name, question, answer]) => ({ name, examples: [question], answer }));
+
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
+let bot = null, busy = false;
+
+/* ---------- Words ---------- */
+// Very common words tell us nothing about the topic, so the bot skips them.
+const SKIP = new Set("a an the is are am be do does you your i my me we our it its to of for and or can there what which how with at on in s have".split(" "));
+// A few words that mean the same thing.
+const SAME = { hi: "hello", hey: "hello", goodbye: "bye", puppy: "animal", puppie: "animal", kitten: "animal", store: "shop", address: "shop", located: "shop", location: "shop", hour: "open", opening: "open", close: "open", bath: "wash", ill: "sick", vet: "sick", doctor: "sick", treat: "food", feed: "food" };
+// Words that are fine to see, but are not enough to know the topic.
+const EXTRA = new Set("pet dog cat where when sell buy need want get any some please tell today now good thank".split(" "));
+function words(text) {
+  return (text.toLowerCase().match(/[a-z]+/g) || []).filter(w => !SKIP.has(w))
+    .map(w => w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w)
+    .map(w => Object.hasOwn(SAME, w) ? SAME[w] : w);
+}
+function toNumbers(text, vocab) { const set = new Set(words(text).filter(w => !EXTRA.has(w))); return vocab.map(w => set.has(w) ? 1 : 0); }
+
+/* ---------- A tiny neural network: words -> 8 -> 8 -> topics ---------- */
+function layer(inputs, outputs) {
+  const rand = () => (Math.random() * 2 - 1) / Math.sqrt(inputs);
+  return {
+    w: Array.from({ length: outputs }, () => Array.from({ length: inputs + 1 }, rand)), // last number is the bias
+    m: Array.from({ length: outputs }, () => new Array(inputs + 1).fill(0)),
+    v: Array.from({ length: outputs }, () => new Array(inputs + 1).fill(0))
+  };
+}
+const run = (L, x) => L.w.map(row => x.reduce((s, xi, i) => s + xi * row[i], row[x.length]));
+const relu = a => a.map(n => Math.max(0, n));
+function softmax(a) { const top = Math.max(...a), e = a.map(n => Math.exp(n - top)), s = e.reduce((p, n) => p + n, 0); return e.map(n => n / s); }
+function forward(net, x) {
+  const h1 = relu(run(net[0], x)), h2 = relu(run(net[1], h1));
+  return { inputs: [x, h1, h2], probs: softmax(run(net[2], h2)) };
+}
+function learnBatch(net, batch, step) {
+  const grads = net.map(L => L.w.map(row => row.map(() => 0)));
+  for (const { x, y } of batch) {
+    const { inputs, probs } = forward(net, x);
+    let delta = probs.map((p, i) => p - (i === y ? 1 : 0));
+    for (let l = 2; l >= 0; l--) {
+      const inp = inputs[l];
+      delta.forEach((d, o) => { inp.forEach((v, i) => grads[l][o][i] += d * v / batch.length); grads[l][o][inp.length] += d / batch.length; });
+      if (l > 0) delta = inp.map((v, i) => v > 0 ? delta.reduce((s, d, o) => s + d * net[l].w[o][i], 0) : 0);
+    }
+  }
+  net.forEach((L, l) => L.w.forEach((row, o) => row.forEach((_, i) => { // "Adam" update
+    const g = grads[l][o][i];
+    L.m[o][i] = 0.9 * L.m[o][i] + 0.1 * g;
+    L.v[o][i] = 0.999 * L.v[o][i] + 0.001 * g * g;
+    row[i] -= 0.01 * (L.m[o][i] / (1 - 0.9 ** step)) / (Math.sqrt(L.v[o][i] / (1 - 0.999 ** step)) + 1e-8);
+  })));
+}
+function makeData(list) {
+  const vocab = [...new Set(list.flatMap(t => t.examples.flatMap(words)))].filter(w => !EXTRA.has(w)).sort();
+  const data = list.flatMap((t, y) => t.examples.map(e => ({ x: toNumbers(e, vocab), y })));
+  return { vocab, data };
+}
+const score = (net, data) => data.filter(d => { const p = forward(net, d.x).probs; return p.indexOf(Math.max(...p)) === d.y; }).length;
+
+/* ---------- Train tab ---------- */
+const boxes = TOPICS.map(t => {
+  const box = el("input", { type: "checkbox", checked: true });
+  $("topics").append(el("div", { className: "topic" }, el("label", {}, box, t.name), el("p", {}, t.examples[0])));
+  return box;
+});
+
+// Any change to the choices means the bot has to be trained again.
+function forget() {
+  bot = null;
+  $("chat").replaceChildren();
+  $("fill").style.width = "0";
+  $("status").textContent = "Press the Train button to teach the bot.";
+}
+for (const input of document.querySelectorAll("#train input")) input.onchange = forget;
+
+$("trainBtn").onclick = async () => {
+  const list = TOPICS.filter((t, i) => boxes[i].checked);
+  if (list.length < 2) return $("status").textContent = "Please tick at least 2 topics.";
+  const { vocab, data } = makeData(list);
+  const net = [layer(vocab.length, 8), layer(8, 8), layer(8, list.length)];
+  const rounds = 500; // how many times the bot practices
+  const lock = on => { busy = on; document.querySelectorAll("#train input, #train button").forEach(n => n.disabled = on); };
+  lock(true);
+  bot = null;
+  $("chat").replaceChildren();
+  let step = 0, right = 0;
+  for (let r = 1; r <= rounds; r++) {
+    const mixed = [...data];
+    for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
+    for (let i = 0; i < mixed.length; i += 8) learnBatch(net, mixed.slice(i, i + 8), ++step);
+    right = score(net, data);
+    if (r % Math.ceil(rounds / 40) === 0 || r === rounds) {
+      $("fill").style.width = 100 * r / rounds + "%";
+      $("status").textContent = "The bot is practicing...";
+      await new Promise(done => setTimeout(done, 40));
+    }
+  }
+  bot = { net, vocab, topics: list };
+  lock(false);
+  $("status").textContent = `Done! The bot got ${right} of ${data.length} questions right. Now open the Test tab.`;
+};
+
+/* ---------- Test tab ---------- */
+function reply(question) {
+  const asked = [...new Set(words(question))];
+  const probs = forward(bot.net, toNumbers(question, bot.vocab)).probs;
+  const best = Math.max(...probs);
+  const topic = bot.topics[probs.indexOf(best)];
+  // Answer only if the question really is like the one the bot learned.
+  const learned = words(topic.examples[0]);
+  const same = asked.filter(w => learned.includes(w));
+  const strange = asked.filter(w => !learned.includes(w) && !EXTRA.has(w));
+  const sure = best > 0.6 && same.some(w => !EXTRA.has(w)) && same.length > strange.length;
+  return sure ? topic.answer : "I don't know the answer to that.";
+}
+
+$("form").onsubmit = e => {
+  e.preventDefault();
+  const question = $("say").value.trim();
+  if (!question || !bot || busy) return;
+  $("say").value = "";
+  $("chat").append(el("div", { className: "asked" }, "You: " + question), el("div", { className: "answer" }, "Bot: " + reply(question)));
+};
+
+function checkTrained() {
+  const ready = Boolean(bot) && !busy;
+  $("warn").textContent = ready ? "The answer will show below your question." : "First go to the Train tab and press Train the bot.";
+  $("say").disabled = $("ask").disabled = !ready;
+}
+function showTab(name) {
+  for (const n of ["train", "test"]) {
+    $(n).hidden = n !== name;
+    $(n === "train" ? "tabTrain" : "tabTest").setAttribute("aria-selected", n === name);
+  }
+  if (name === "test") checkTrained();
+}
+$("tabTrain").onclick = () => showTab("train");
+$("tabTest").onclick = () => showTab("test");
+</script>
+</body>
+</html>
