@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pet Shop Chatbot</title>
-<meta name="claude:search" content="A pet shop chatbot lesson for students. Tick topics, train a small neural network in the browser, then type questions to see what the bot learned.">
+<title>Rent-A-car Chatbot</title>
+<meta name="claude:search" content="A car and bike rental chatbot lesson for students. Tick topics, train a small neural network in the browser, then type questions to see what the bot learned.">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.45; background: #eef4ff; color: #1d2540; }
@@ -37,6 +37,7 @@
   .down { color: #2748c9; font-size: 1.3rem; line-height: 1.3; }
   .chip { display: inline-block; border-radius: 8px; padding: 2px 10px; margin: 2px; background: #eef0f6; color: #6b7391; }
   .chip.clue { background: #2748c9; color: #fff; }
+  .said { white-space: pre-line; }
   .chip.new { background: #ffd9a8; color: #1d2540; }
   #inside li { margin-bottom: 10px; }
   details { border: 2px solid #d5def5; border-radius: 10px; padding: 8px 12px; margin-top: 6px; }
@@ -49,8 +50,8 @@
 </head>
 <body>
 <main>
-  <h1>Pet Shop Chatbot</h1>
-  <p style="text-align:center">Teach the chatbot, then test it.</p>
+  <h1>Rent-A-car Chatbot</h1>
+  <p style="text-align:center">Rent-A-car helps travellers rent cars and bikes. Teach it, then test it.</p>
   <ol class="flow" aria-label="How the bot works">
     <li>Your words</li><li>Bot's guess</li><li>Answer</li>
   </ol>
@@ -62,7 +63,7 @@
   <section id="train" role="tabpanel">
     <div class="card">
       <h2>Step 1: Choose what to teach</h2>
-      <p>Tick at least 2 topics. The bot learns one question for each topic.</p>
+      <p>Tick at least 2 topics. The bot learns the example sentences under each one.</p>
       <div id="topics"></div>
     </div>
     <div class="card">
@@ -88,41 +89,110 @@
 </main>
 
 <script>
-// topic name, the one question the bot learns, the bot's answer
-const TOPICS = [
-  ["Saying hello", "Hello", "Hello! Welcome to our pet shop."],
-  ["Animals we have", "Which animals do you sell?", "We have puppies, kittens, rabbits, fish and birds."],
-  ["Pet food", "Do you have pet food?", "Yes, we have food and treats for all our animals."],
-  ["Opening hours", "What time do you open?", "We are open every day from 9 in the morning to 7 in the evening."],
-  ["Shop location", "Where is your shop?", "We are on Main Street, next to the library."],
-  ["Washing", "Can you wash my dog?", "Yes, we can give your pet a bath."],
-  ["Vet and health", "My pet is sick", "A vet visits our shop on Saturdays. If your pet is very sick, see a vet right away."],
-  ["Saying goodbye", "Bye", "Goodbye! Have a great day with your pet."]
-].map(([name, question, answer]) => ({ name, examples: [question], answer }));
+// The chatbot's own data, copied from intents.json.
+const ORIGINAL = [
+  {"tag": "greeting", "patterns": ["Hi", "Hey", "How are you", "Is anyone there?", "Hello", "Good day"], "responses": ["Hey :-)", "Hello, thanks for visiting", "Hi there, what can I do for you?", "Hi there, how can I help?"]},
+  {"tag": "goodbye", "patterns": ["Bye", "See you later", "Goodbye"], "responses": ["See you later, thanks for visiting", "Have a nice day", "Bye! Come back again soon."]},
+  {"tag": "location", "patterns": ["find", "where is the store located", "where can I find the pickup location"], "responses": ["We have our rental store at every 5-10Kms apart in your city. Book a car and we will deliver it to you."]},
+  {"tag": "hours", "patterns": ["What hours are you open?", "What are your hours?", "When are you open?", "what hours are you open", "what are your hours", "when are you open"], "responses": ["We're open every day 9am-9pm", "Our hours are 9am-9pm every day"]},
+  {"tag": "thanks", "patterns": ["Thanks", "Thank you", "That's helpful", "Thank's a lot!"], "responses": ["Happy to help!", "Any time!", "My pleasure"]},
+  {"tag": "cars", "patterns": ["Which cars do you have?", "What kinds of cars are there?", "What do you sell?"], "responses": ["We have small cars, full size sedans and SUVs", "We offer car rentals that fit your requirements and budget."]},
+  {"tag": "opentoday", "patterns": ["Are you open today?", "When do you open today?", "What are your hours today?", "are you open today", "when do you open today", "what are your hours today"], "responses": ["We're open every day from 9am-9pm", "Our hours are 9am-9pm every day"]},
+  {"tag": "payments", "patterns": ["Do you take credit cards?", "Do you accept Mastercard?", "Can I pay with Paypal?", "Are you cash only?"], "responses": ["We accept VISA, Mastercard and Paypal", "We accept most major credit cards, and Paypal"]},
+  {"tag": "delivery", "patterns": ["How long does delivery take?", "How long does shipping take?", "When do I get my delivery?"], "responses": ["Delivery takes 1-2 hours based on trafic conditions."]},
+  {"tag": "funny", "patterns": ["Tell me a joke!", "Tell me something funny!", "Do you know a joke?"], "responses": ["Why did the hipster burn his mouth? He drank the coffee before it was cool.", "What did the buffalo say when his son left for college? Bison."]},
+  {"tag": "rent", "patterns": ["I want to rent a car", "we want to rent a car", "rent a car"], "responses": ["For rentals today please call 1 (888) SIXT-CAR", "Same-day rentals please call 1 (888) SIXT-CAR"]}
+];
+
+// Extra sentences added for this lesson, to help the bot with new questions.
+const ADDED = {
+  greeting: ["Good morning", "Good evening", "Hi there"],
+  goodbye: ["Bye bye", "I am leaving now", "Talk to you later"],
+  location: ["Where is your shop?", "Where is your rental store?", "Where can I pick up the car?", "What is your address?", "Pickup location"],
+  hours: ["What time do you open?", "What time do you close?", "Opening hours"],
+  thanks: ["Thanks for your help", "Thank you so much"],
+  cars: ["What cars can I get?", "Do you have SUVs?", "Show me your cars", "What types of cars do you have?"],
+  payments: ["Can I pay with cash?", "Which cards do you take?", "How can I pay?", "Do you accept Visa?"],
+  delivery: ["Can you deliver the car?", "How long will it take?", "When will my car arrive?", "Do you deliver?"],
+  funny: ["Make me laugh", "Say something funny"],
+  rent: ["I need a car", "Book a car", "I would like to hire a car", "Can I book a car today?", "Which car can I rent?"]
+};
+const bikes = { tag: "bikes", patterns: ["Do you have bikes?", "Which bikes do you have?", "Do you rent bikes?", "Can I rent a bike?", "I need a bike", "Bike rental"], responses: ["Yes, we rent bikes too. Please ask at our rental store."] };
+// Sentences the bot should NOT answer. It learns to say it does not understand.
+const UNKNOWN = { tag: "unknown", patterns: ["Do you sell phones?", "Can you book a flight?", "What is the weather?", "Who won the match?", "How much is a hotel room?", "Order me some food", "Help me with my homework", "Do I need a passport?", "How much does it cost?", "Play some music", "Do you sell clothes?", "Do you sell shoes?", "What do I need for school?", "What is your favorite food?"], responses: ["I do not understand..."] };
+
+const NAMES = { greeting: "Saying hello", goodbye: "Saying goodbye", location: "Location", hours: "Opening hours", thanks: "Saying thanks", cars: "Cars", bikes: "Bikes", opentoday: "Open today", payments: "Payments", delivery: "Delivery", funny: "Jokes", rent: "Renting a car", unknown: "Something I was not taught" };
+const TOPICS = [...ORIGINAL.map(t => ({ ...t, patterns: [...t.patterns, ...(ADDED[t.tag] || [])] })), bikes]
+  .map(t => ({ ...t, name: NAMES[t.tag], examples: t.patterns }));
+const NOT_TAUGHT = { ...UNKNOWN, name: NAMES.unknown, examples: UNKNOWN.patterns };
 
 const $ = id => document.getElementById(id);
 function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
 let bot = null, busy = false;
 
-/* ---------- Words ---------- */
-// Very common words tell us nothing about the topic, so the bot skips them.
-const SKIP = new Set("a an the is are am be do does you your i my me we our it its to of for and or can there what which how with at on in s have".split(" "));
-// A few words that mean the same thing.
-const SAME = { hi: "hello", hey: "hello", goodbye: "bye", puppy: "animal", puppie: "animal", kitten: "animal", store: "shop", address: "shop", located: "shop", location: "shop", hour: "open", opening: "open", close: "open", bath: "wash", ill: "sick", vet: "sick", doctor: "sick", treat: "food", feed: "food" };
-// Words that are fine to see, but are not enough to know the topic.
-const EXTRA = new Set("pet dog cat where when sell buy need want get any some please tell today now good thank".split(" "));
-// Follow every word, so we can show students what happened to it.
-function trace(text) {
-  return (text.toLowerCase().match(/[a-z]+/g) || []).map(raw => {
-    if (SKIP.has(raw)) return { raw, word: null };
-    let w = raw.length > 3 && raw.endsWith("s") && !raw.endsWith("ss") ? raw.slice(0, -1) : raw;
-    return { raw, word: Object.hasOwn(SAME, w) ? SAME[w] : w };
-  });
+/* ---------- Words: the same steps as the Python chatbot ---------- */
+// Split into words, like NLTK's tokenizer: "what's" becomes "what" and "'s".
+function tokenize(text) {
+  return text.replace(/’/g, "'")
+    .replace(/\b(can)(not)\b/gi, "$1 $2")
+    .replace(/n't\b/gi, " n't")
+    .replace(/'(s|m|d|re|ve|ll)\b/gi, " '$1")
+    .match(/n't|'[a-z]+|[a-z0-9]+(?:-[a-z0-9]+)*/gi) || [];
 }
-const words = text => trace(text).map(t => t.word).filter(Boolean);
-function toNumbers(text, vocab) { const set = new Set(words(text).filter(w => !EXTRA.has(w))); return vocab.map(w => set.has(w) ? 1 : 0); }
 
-/* ---------- A tiny neural network: words -> 8 -> 8 -> topics ---------- */
+// Porter stemmer, matching NLTK's PorterStemmer: cuts a word down to its root.
+const IRREGULAR = { sky: "sky", skies: "sky", dying: "die", lying: "lie", tying: "tie", news: "news", innings: "inning", inning: "inning", outings: "outing", outing: "outing", cannings: "canning", canning: "canning", howe: "howe", proceed: "proceed", exceed: "exceed", succeed: "succeed" };
+const isCons = (w, i) => "aeiou".includes(w[i]) ? false : w[i] === "y" ? i === 0 || !isCons(w, i - 1) : true;
+const shape = w => [...w].map((_, i) => isCons(w, i) ? "c" : "v").join("");
+const measure = w => shape(w).split("vc").length - 1;
+const positive = w => measure(w) > 0;
+const big = w => measure(w) > 1;
+const doubled = w => w.length >= 2 && w.at(-1) === w.at(-2) && isCons(w, w.length - 1);
+const cvc = w => (w.length >= 3 && shape(w).slice(-3) === "cvc" && !"wxy".includes(w.at(-1))) || (w.length === 2 && shape(w) === "vc");
+// Use the first rule whose ending matches the word.
+function rules(word, list) {
+  for (const [end, to, ok] of list) {
+    if (!word.endsWith(end)) continue;
+    const root = word.slice(0, word.length - end.length);
+    return !ok || ok(root) ? root + to : word;
+  }
+  return word;
+}
+function step1b(w) {
+  if (w.endsWith("ied")) return w.slice(0, -3) + (w.length === 4 ? "ie" : "i");
+  if (w.endsWith("eed")) return positive(w.slice(0, -3)) ? w.slice(0, -1) : w;
+  const end = ["ed", "ing"].find(e => w.endsWith(e) && shape(w.slice(0, -e.length)).includes("v"));
+  if (!end) return w;
+  const r = w.slice(0, -end.length);
+  if (/(at|bl|iz)$/.test(r)) return r + "e";
+  if (doubled(r)) return "lsz".includes(r.at(-1)) ? r : r.slice(0, -1);
+  return measure(r) === 1 && cvc(r) ? r + "e" : r;
+}
+function step2(w) {
+  if (w.endsWith("alli") && positive(w.slice(0, -4))) return step2(w.slice(0, -2));
+  const list = [["ational", "ate"], ["tional", "tion"], ["enci", "ence"], ["anci", "ance"], ["izer", "ize"], ["bli", "ble"], ["alli", "al"], ["entli", "ent"], ["eli", "e"], ["ousli", "ous"], ["ization", "ize"], ["ation", "ate"], ["ator", "ate"], ["alism", "al"], ["iveness", "ive"], ["fulness", "ful"], ["ousness", "ous"], ["aliti", "al"], ["iviti", "ive"], ["biliti", "ble"], ["fulli", "ful"]].map(([a, b]) => [a, b, positive]);
+  return rules(w, [...list, ["logi", "log", () => positive(w.slice(0, -3))]]);
+}
+function stem(raw) {
+  const word = raw.toLowerCase();
+  if (Object.hasOwn(IRREGULAR, raw)) return IRREGULAR[word];
+  if (word.length <= 2) return word;
+  let w = word.endsWith("ies") && word.length === 4 ? word.slice(0, -1)
+    : rules(word, [["sses", "ss"], ["ies", "i"], ["ss", "ss"], ["s", ""]]);
+  w = step1b(w);
+  w = rules(w, [["y", "i", r => r.length > 1 && isCons(r, r.length - 1)]]);
+  w = step2(w);
+  w = rules(w, [["icate", "ic"], ["ative", ""], ["alize", "al"], ["iciti", "ic"], ["ical", "ic"], ["ful", ""], ["ness", ""]].map(([a, b]) => [a, b, positive]));
+  const ends = ["al", "ance", "ence", "er", "ic", "able", "ible", "ant", "ement", "ment", "ent", "ion", "ou", "ism", "ate", "iti", "ous", "ive", "ize"];
+  w = rules(w, ends.map(e => [e, "", e === "ion" ? r => big(r) && "st".includes(r.at(-1)) : big]));
+  if (w.endsWith("e")) { const r = w.slice(0, -1); if (big(r) || (measure(r) === 1 && !cvc(r))) w = r; }
+  return w.endsWith("ll") && big(w.slice(0, -1)) ? w.slice(0, -1) : w;
+}
+const words = text => tokenize(text).map(stem);
+// Bag of words: 1 if the sentence has the word, 0 if it does not.
+function toNumbers(text, vocab) { const set = new Set(words(text)); return vocab.map(w => set.has(w) ? 1 : 0); }
+
+/* ---------- The same network as the Python chatbot: words -> 8 -> 8 -> topics ---------- */
 function layer(inputs, outputs) {
   const rand = () => (Math.random() * 2 - 1) / Math.sqrt(inputs);
   return {
@@ -153,11 +223,11 @@ function learnBatch(net, batch, step) {
     const g = grads[l][o][i];
     L.m[o][i] = 0.9 * L.m[o][i] + 0.1 * g;
     L.v[o][i] = 0.999 * L.v[o][i] + 0.001 * g * g;
-    row[i] -= 0.01 * (L.m[o][i] / (1 - 0.9 ** step)) / (Math.sqrt(L.v[o][i] / (1 - 0.999 ** step)) + 1e-8);
+    row[i] -= 0.001 * (L.m[o][i] / (1 - 0.9 ** step)) / (Math.sqrt(L.v[o][i] / (1 - 0.999 ** step)) + 1e-8);
   })));
 }
 function makeData(list) {
-  const vocab = [...new Set(list.flatMap(t => t.examples.flatMap(words)))].filter(w => !EXTRA.has(w)).sort();
+  const vocab = [...new Set(list.flatMap(t => t.examples.flatMap(words)))].sort();
   const data = list.flatMap((t, y) => t.examples.map(e => ({ x: toNumbers(e, vocab), y })));
   return { vocab, data };
 }
@@ -165,12 +235,13 @@ const score = (net, data) => data.filter(d => { const p = forward(net, d.x).prob
 
 /* ---------- Show what happens inside ---------- */
 // Tell the story of the training in plain sentences.
-function showInside(list, vocab, rounds, before, after) {
+function showInside(list, vocab, sentences, rounds, before, after) {
+  const changed = list.flatMap(t => t.examples.flatMap(tokenize)).find(w => /^[a-z]{4,}(s|ing|ed)$/.test(w) && stem(w) !== w);
   const steps = [
-    ["Reading", "The bot read your questions. It ignored small words like \"do\" and \"you\", because they don't say what a question is about."],
-    ["Finding clues", `It kept the words that help, such as ${vocab.slice(0, 3).map(w => `"${w}"`).join(", ")}. These are its clues.`],
-    ["Turning words into numbers", "Computers work with numbers. So the bot wrote 1 if a clue was in a question, and 0 if it was not."],
-    ["Practicing", `It guessed the topic, fixed its mistakes, and tried again ${rounds} times. At first it got ${before} of ${list.length} right. Now it gets ${after} of ${list.length}.`]
+    ["Reading", `The bot read ${sentences} example sentences and split each one into words.`],
+    ["Finding word roots", "It cut words down to their root" + (changed ? `, so "${changed}" became "${stem(changed)}".` : ".")],
+    ["Turning words into numbers", `Computers work with numbers. The bot made a list of ${vocab.length} words. For each sentence, it wrote 1 if a word was there, and 0 if not.`],
+    ["Practicing", `It guessed the topic, fixed its mistakes, and tried again ${rounds} times. At first it got ${before} of ${sentences} right. Now it gets ${after} of ${sentences}.`]
   ];
   $("inside").replaceChildren(el("h2", {}, "What happened during training?"),
     el("ol", {}, ...steps.map(([title, text]) => el("li", {}, el("b", {}, title + ": "), text))));
@@ -180,7 +251,7 @@ function showInside(list, vocab, rounds, before, after) {
 /* ---------- Train tab ---------- */
 const boxes = TOPICS.map(t => {
   const box = el("input", { type: "checkbox", checked: true });
-  $("topics").append(el("div", { className: "topic" }, el("label", {}, box, t.name), el("p", {}, t.examples[0])));
+  $("topics").append(el("div", { className: "topic" }, el("label", {}, box, t.name), el("p", {}, t.examples.join(" \u00b7 "))));
   return box;
 });
 
@@ -196,9 +267,10 @@ for (const input of document.querySelectorAll("#train input")) input.onchange = 
 $("trainBtn").onclick = async () => {
   const list = TOPICS.filter((t, i) => boxes[i].checked);
   if (list.length < 2) return $("status").textContent = "Please tick at least 2 topics.";
-  const { vocab, data } = makeData(list);
-  const net = [layer(vocab.length, 8), layer(8, 8), layer(8, list.length)];
-  const rounds = 500; // how many times the bot practices
+  const classes = [...list, NOT_TAUGHT]; // the bot always learns what it should not answer
+  const { vocab, data } = makeData(classes);
+  const net = [layer(vocab.length, 8), layer(8, 8), layer(8, classes.length)];
+  const rounds = 1000; // how many times the bot practices
   const lock = on => { busy = on; document.querySelectorAll("#train input, #train button").forEach(n => n.disabled = on); };
   lock(true);
   bot = null;
@@ -216,65 +288,71 @@ $("trainBtn").onclick = async () => {
       await new Promise(done => setTimeout(done, 40));
     }
   }
-  bot = { net, vocab, topics: list };
-  showInside(list, vocab, rounds, before, right);
+  bot = { net, vocab, topics: classes };
+  showInside(classes, vocab, data.length, rounds, before, right);
   lock(false);
-  $("status").textContent = `Done! The bot got ${right} of ${data.length} questions right. Now open the Test tab.`;
+  $("status").textContent = `Done! The bot got ${right} of ${data.length} sentences right. Now open the Test tab.`;
 };
 
 /* ---------- Test tab ---------- */
+// The same rule as the Python chatbot: answer only if more than 75% sure.
 function think(question) {
-  const asked = [...new Set(words(question))];
-  const probs = forward(bot.net, toNumbers(question, bot.vocab)).probs;
+  const x = toNumbers(question, bot.vocab);
+  const { probs } = forward(bot.net, x);
   const best = Math.max(...probs);
   const topic = bot.topics[probs.indexOf(best)];
-  // Answer only if the question really is like the one the bot learned.
-  const learned = words(topic.examples[0]);
-  const same = asked.filter(w => learned.includes(w));
-  const strange = asked.filter(w => !learned.includes(w) && !EXTRA.has(w));
-  const clue = same.some(w => !EXTRA.has(w));
-  const sure = best > 0.6 && clue && same.length > strange.length;
-  return { topic, strange, clue, sure, answer: sure ? topic.answer : "I don't know the answer to that." };
+  const known = x.some(Boolean); // added: with no known word, do not guess
+  const sure = known && best > 0.75 && topic.tag !== "unknown";
+  const answer = sure ? topic.responses[Math.floor(Math.random() * topic.responses.length)] : "I do not understand...";
+  return { topic, best, known, sure, answer };
 }
 
 // A simple picture: your words, then the bot's guess, then yes or no.
 function explain(question, t) {
-  const isClue = w => bot.vocab.includes(w) && !EXTRA.has(w);
-  const found = trace(question);
-  const chips = found.map(({ raw, word }) => {
-    const kind = !t.sure && t.strange.includes(word) ? "new" : isClue(word) ? "clue" : "";
-    return el("span", { className: "chip " + kind }, raw);
+  const chips = tokenize(question).map(raw => {
+    const root = stem(raw), known = bot.vocab.includes(root);
+    return el("span", { className: "chip " + (known ? "clue" : "new") }, root === raw.toLowerCase() ? raw : `${raw} → ${root}`);
   });
-  const newWords = found.filter(f => t.strange.includes(f.word)).map(f => `"${f.raw}"`).join(", ");
-  const reason = t.sure ? "I learned a question like this."
-    : !found.some(f => isClue(f.word)) ? "I did not find any clue words."
-    : t.clue && newWords ? `I did not learn ${newWords} for this topic.`
-    : "I am not sure which topic this is.";
+  const percent = Math.round(t.best * 100) + "%";
+  const guess = !t.known ? "No idea" : t.topic.tag === "unknown" ? t.topic.name : `${t.topic.name} (${percent} sure)`;
+  const reason = t.sure ? "I am more than 75% sure."
+    : !t.known ? "I do not know any of these words."
+    : t.topic.tag === "unknown" ? "This looks like something I cannot help with."
+    : "I need to be more than 75% sure.";
   const box = (title, className, ...kids) => el("div", { className: "box " + className }, el("small", {}, title), ...kids);
-  const arrow = () => el("div", { className: "down" }, "\u2193");
+  const arrow = () => el("div", { className: "down" }, "↓");
   return el("div", { className: "picture" },
-    box("1. Your words (blue = clue, orange = new)", "", ...chips), arrow(),
-    box("2. My best guess", "", el("b", {}, t.clue ? t.topic.name : "No idea")), arrow(),
-    box("3. Do I know it?", t.sure ? "yes" : "no", el("b", {}, t.sure ? "\u2705 Yes! " : "\u274c No. "), reason));
+    box("1. Your words (blue = I know it, orange = new)", "", ...chips), arrow(),
+    box("2. My best guess", "", el("b", {}, guess)), arrow(),
+    box("3. Can I answer?", t.sure ? "yes" : "no", el("b", {}, t.sure ? "✅ Yes! " : "❌ No. "), reason));
 }
 
+let ended = false;
 $("form").onsubmit = e => {
   e.preventDefault();
   const question = $("say").value.trim();
-  if (!question || !bot || busy) return;
+  if (!question || !bot || busy || ended) return;
   $("say").value = "";
-  const result = think(question);
   for (const old of $("chat").querySelectorAll(".picture")) old.remove(); // one picture at a time
+  const said = el("div", { className: "asked said" }, "you: " + question);
+  if (question.toLowerCase() === "quit") {
+    ended = true;
+    $("chat").prepend(said, el("div", { className: "answer" }, "The chat has ended. ",
+      el("button", { type: "button", textContent: "Start again", onclick: () => { ended = false; $("chat").replaceChildren(); checkTrained(); } })));
+    return checkTrained();
+  }
+  const result = think(question);
   // Newest question goes on top, so it is easy to find.
-  $("chat").prepend(el("div", { className: "asked" }, "You: " + question), el("div", { className: "answer" }, "Bot: " + result.answer), explain(question, result));
+  $("chat").prepend(said, el("div", { className: "answer" }, "Rent-A-car: " + result.answer), explain(question, result));
 };
 
-for (const q of ["Hello", "What time do you open?", "Can you wash my puppy?", "Do you sell cars?"])
+for (const q of ["hi", "i want a rental car", "do you have bikes?", "do you sell pizza?"])
   $("examples").append(el("button", { type: "button", textContent: q, onclick: () => { $("say").value = q; $("form").requestSubmit(); } }));
 
 function checkTrained() {
-  const ready = Boolean(bot) && !busy;
-  $("warn").textContent = ready ? "Type a question, or tap one of the examples." : "First go to the Train tab and press Train the bot.";
+  if (!bot) ended = false;
+  const ready = Boolean(bot) && !busy && !ended;
+  $("warn").textContent = ready ? "Type a question, or tap one of the examples. Type quit to end the chat." : ended ? "The chat has ended." : "First go to the Train tab and press Train the bot.";
   $("say").disabled = $("ask").disabled = !ready;
   for (const b of $("examples").children) b.disabled = !ready;
 }

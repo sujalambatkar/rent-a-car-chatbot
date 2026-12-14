@@ -1,18 +1,23 @@
-# Pet Shop Chatbot
+# Rent-A-car Chatbot
 
-A small web lesson for 6th graders: teach a chatbot, then test it.
+A small web lesson for school students: teach a car and bike rental chatbot, then test it.
 
 ## Run it
 
-Download `index.html` and open it in a web browser. Nothing to install, and it works offline.
+Open `index.html` in a web browser. Nothing to install, and it works offline.
 
 ## Use it
 
-1. **Train:** tick at least 2 topics, then press **Train the bot**.
-2. **Test:** type a question or tap an example. The answer appears below it.
+1. **Train:** tick at least 2 topics, then press **Train the bot**. The page then explains what happened.
+2. **Test:** type a question or tap an example. Under the answer, a three-box picture shows how the bot decided. Type `quit` to end the chat.
 
-To show students what happens inside, the Train tab explains in written steps what happened during training. On the Test tab, a three-box picture under the answer shows the clue words, the bot's guess, and whether it knows.
+## Same as the Python chatbot
 
-The bot learns one question for each topic. If a topic was not ticked, or the question is something else, it says "I don't know the answer to that."
+The data from `intents.json`, the word steps (NLTK-style tokenizing, Porter stemming, bag of words), the network (two hidden layers of 8), the training settings (1000 rounds, batch size 8, Adam, learning rate 0.001) and the 75% confidence rule.
 
-The shop details are made up.
+## Different from the Python chatbot
+
+- Extra example sentences, listed in `ADDED` in `index.html`.
+- A new bikes topic. Its reply is made up for the lesson.
+- A hidden "not taught" topic, so off-topic questions get "I do not understand...".
+- If none of the words are known, the bot does not guess.
