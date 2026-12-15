@@ -28,8 +28,8 @@
   .stepper button[aria-current="step"] { background: #2748c9; color: #fff; border-color: #2748c9; }
   .stepper button.done { border-color: #3b9b4a; }
 
-  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(30, 50, 120, .08); }
-  .why { background: #fff8e1; border-left: 6px solid #f2a900; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; border: 1px solid #e1e7f5; }
+  .why { background: #f4f6fb; border-left: 4px solid #2748c9; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
   .why b:first-child { display: block; }
   .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
   .note { color: #48527a; font-size: .92rem; }
@@ -89,13 +89,14 @@
   .stat b { display: block; font-size: 1.8rem; color: #2748c9; }
 
   /* chat */
-  .chat { background: #f5f8ff; border: 2px solid #d5def5; border-radius: 14px; height: 440px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-line; }
+  .chat { background: #f5f8ff; border: 1px solid #d5def5; border-radius: 16px; height: 460px; scroll-behavior: smooth; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 18px; white-space: pre-line; font-size: 1.05rem; }
   .msg.me { align-self: flex-end; background: #2748c9; color: #fff; border-bottom-right-radius: 4px; }
-  .msg.bot { align-self: flex-start; background: #fff; border: 2px solid #d5def5; border-bottom-left-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 1px solid #d5def5; border-bottom-left-radius: 4px; }
   .msg.bot .name { font-size: .78rem; font-weight: 700; color: #2748c9; display: block; }
   .msg.sys { align-self: center; font-size: .85rem; color: #48527a; background: transparent; }
-  .decide { font-size: .88rem; white-space: normal; }
+  .decide { font-size: .88rem; white-space: normal; border: 0; padding: 0; margin-top: 6px; }
+  .decide summary { font-weight: 400; font-size: .8rem; color: #6b7391; }
   .decide ol { padding-left: 20px; margin: 6px 0; }
   .decide li { margin-bottom: 6px; }
   .meter { position: relative; height: 16px; background: #dfe5f5; border-radius: 8px; margin: 4px 0; }
@@ -109,7 +110,6 @@
 <body>
 <main>
   <h1>Rent-A-car Chatbot</h1>
-  <p class="sub">Build a chatbot in 4 steps. Watch how it learns.</p>
 
   <ol class="stepper" id="stepper" aria-label="The 4 steps"></ol>
 
@@ -130,9 +130,9 @@
   <!-- STEP 2 -->
   <section id="s2" class="card" hidden>
     <h2>Step 2: Data acquisition</h2>
-    <p>The bot learns from a file called <code>intents.json</code>. Each <b>tag</b> is a topic. It has <b>patterns</b> (things a user might type) and <b>responses</b> (what the bot may say back).</p>
+    <p>The bot learns from data. Each <b>tag</b> is a topic. It has <b>patterns</b> (things a user might type) and <b>responses</b> (what the bot may say back).</p>
     <div class="why"><b>What is happening and why?</b>
-      A bot only knows what we show it. You can <b>create your own data</b> (slow, but made for your problem) or <b>use a pre-built dataset</b> (fast, but maybe not a perfect fit). This lesson uses the course's pre-built file. Purple chips are extra sentences added for this lesson. Green chips are yours.
+      A bot only knows what we show it. You can <b>create your own data</b> (slow, but made for your problem) or <b>use a pre-built dataset</b> (fast, but maybe not a perfect fit). This lesson uses a pre-built dataset. Purple chips are extra sentences added for this lesson. Green chips are yours.
     </div>
     <div class="row"><button class="ghost" id="rawBtn" aria-pressed="false">Show raw JSON</button><span class="note" id="dataCount"></span></div>
     <div class="tablewrap" id="dataTable"></div>
@@ -168,10 +168,10 @@
       <h3>Chat with Rent-A-car</h3>
       <div class="chat" id="chat" role="log" aria-live="polite"></div>
       <form class="row" id="chatForm">
-        <input type="text" id="say" placeholder="Type your question (type quit to end)" aria-label="Your question" autocomplete="off">
+        <input type="text" id="say" placeholder="Ask Rent-A-car anything..." aria-label="Your question" autocomplete="off">
         <button id="ask">Send</button>
       </form>
-      <div class="examples" id="examples" aria-label="Example questions"></div>
+      <div class="examples" id="examples" aria-label="Example questions"><span class="note">Try:</span></div>
       <div id="code4"></div>
       <h3>Continuous improvement</h3>
       <div class="why"><b>What is happening and why?</b>
@@ -188,10 +188,6 @@
     <div class="nav"><button class="ghost" data-go="3">Back</button><span></span></div>
   </section>
 
-  <details class="card">
-    <summary>Glossary: words used in this lesson</summary>
-    <dl id="glossary"></dl>
-  </details>
 </main>
 
 <script>
@@ -430,7 +426,6 @@ const GLOSS = {
   "confidence": "How sure the bot is about its guess, shown as a percentage."
 };
 const T = (w, label) => `<span class="term" tabindex="0" data-tip="${GLOSS[w].replace(/"/g, "&quot;")}">${label || w}</span>`;
-$("glossary").innerHTML = Object.entries(GLOSS).map(([k, v]) => `<dt><b>${k}</b></dt><dd>${v}</dd>`).join("");
 
 // The real Python from the course (train.py and test.py), shown next to each step.
 const CODE = {
@@ -531,7 +526,7 @@ for epoch in range(num_epochs):
         loss.backward()
         optimizer.step()
 
-# Save the model (the web lesson saves the same information as JSON)
+# Save the model
 torch.save(Modeldata, "ChatBot.pth")`,
   predict: `def getPredictionsFromModel():
     output = model(processed_data)
@@ -712,33 +707,18 @@ function stageE() {
     <div class="charts">
       <div class="chart"><b>Loss (lower is better)</b><div id="lossChart"></div><div class="legend"><span style="color:#d98a1f">━ loss</span></div></div>
       <div class="chart"><b>Accuracy (higher is better)</b><div id="accChart"></div><div class="legend"><span style="color:#2748c9">━ training</span><span style="color:#3b9b4a">━ validation (new sentences)</span></div></div>
-    </div>
-    <div id="fileBox"></div>`);
+    </div>`);
   setTimeout(() => {
     $("trainBtn").onclick = () => runTraining((e, h) => {
       $("epochTxt").textContent = `Epoch ${e}/${EPOCHS} · loss ${h.at(-1).loss.toFixed(3)} · training accuracy ${pct(h.at(-1).train)} · validation accuracy ${pct(h.at(-1).val)}`;
       $("bar").style.width = e / EPOCHS * 100 + "%";
       drawCharts(h);
     }).then(() => { renderStage(); });
-    if (bot) { drawCharts(bot.history); fileInfo(); $("bar").style.width = "100%"; $("epochTxt").textContent = `Done. ${EPOCHS} epochs. Training accuracy ${pct(bot.trainAcc)}, validation accuracy ${pct(bot.valAcc)}.`; }
+    if (bot) { drawCharts(bot.history); $("bar").style.width = "100%"; $("epochTxt").textContent = `Done. ${EPOCHS} epochs. Training accuracy ${pct(bot.trainAcc)}, validation accuracy ${pct(bot.valAcc)}.`; }
   });
   box.append(codeBox(CODE.train));
   return box;
 }
-// What the Python app saves in ChatBot.pth, as JSON.
-function modelFile(m) {
-  return { model_state: m.net.map(L => L.w), input_size: m.vocab.length, hidden_size: HIDDEN, output_size: m.tags.length, all_words: m.vocab, tags: m.tags };
-}
-function fileInfo() {
-  const text = JSON.stringify(modelFile(bot)), kb = (new Blob([text]).size / 1024).toFixed(1);
-  const dl = el("button", { className: "ghost", textContent: "Download ChatBot.json", onclick: () => {
-    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: "ChatBot.json" });
-    document.body.append(a); a.click(); a.remove();
-  } });
-  $("fileBox").replaceChildren(el("div", { className: "good" }, `Model saved in the page as `, el("b", {}, "ChatBot.json"), ` (${kb} KB). `, dl,
-    el("p", { className: "note", textContent: "The Python lesson saves ChatBot.pth, a PyTorch file. A web page cannot write that format, so this lesson saves the same information (weights, words and tags) as JSON." })));
-}
-
 // Train and keep the result. Remembers the old scores so we can show the change.
 async function runTraining(onProgress) {
   busy = true;
@@ -761,16 +741,16 @@ function renderTest() {
       <div class="stat"><b>${pct(t)}</b>${T("accuracy", "training accuracy")}<br><small>${Math.round(t * bot.trN)} of ${bot.trN} practice sentences</small></div>
       <div class="stat"><b>${pct(v)}</b>${T("validation", "validation accuracy")}<br><small>${Math.round(v * bot.vaN)} of ${bot.vaN} new sentences</small></div>
       <div class="stat"><b>${bot.vocab.length}</b>words the bot knows<br><small>${bot.tags.length} tags</small></div></div>
-    <p>These numbers were measured just now by checking the real answers. They change a little each time you train, because the network starts with random numbers. ${change} ${gap}</p>
-    <p class="note">Only ${bot.vaN} sentences are held out, so each one moves the score by about ${Math.round(100 / bot.vaN)} points. Words that only appear in held-out sentences are unknown to the bot.</p>`;
+    <p>Measured just now. They change a little each time you train. ${change} ${gap}</p>
+    `;
   const rows = bot.perTag.map(r => el("tr", {}, el("td", {}, DATA.find(d => d.tag === r.tag).name), el("td", {}, `${r.trOk} / ${r.trN}`), el("td", {}, r.vaN ? `${r.vaOk} / ${r.vaN}` : "none held out")));
   const miss = bot.missed.length ? el("div", {}, el("p", {}, "New sentences the bot got wrong:"), el("ul", {}, ...bot.missed.map(m => el("li", { textContent: `"${m.text}" → bot said ${m.got}, should be ${m.want}` })))) : el("p", {}, "The bot got every new sentence right this time.");
   res.append(el("details", {}, el("summary", {}, "Accuracy for each tag"), el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ...["Tag", "Training right", "Validation right"].map(h => el("th", {}, h)))), el("tbody", {}, ...rows))), miss));
-  if (!$("chat").children.length) say("sys", "Say hello to Rent-A-car. Tap an example or type your own question.");
+  if (!$("chat").children.length) say("sys", "Hi! I'm Rent-A-car. Ask me about cars, bikes, opening hours, payments or delivery.");
   $("code4").replaceChildren(codeBox(CODE.predict));
   checkChat();
 }
-function checkChat() { $("say").disabled = $("ask").disabled = ended; for (const b of $("examples").children) b.disabled = ended; }
+function checkChat() { $("say").disabled = $("ask").disabled = ended; for (const b of $("examples").querySelectorAll("button")) b.disabled = ended; }
 function say(kind, text, ...extra) {
   const m = el("div", { className: "msg " + kind });
   if (kind === "bot") m.append(el("span", { className: "name" }, "Rent-A-car"));
@@ -785,7 +765,7 @@ function decision(q, r) {
     : !r.known ? "No known words, so the bot does not guess."
     : r.tag === "unknown" ? "This looks like something the bot was not taught."
     : `Not more than ${THRESHOLD * 100}% sure, so the bot uses the fallback.`;
-  const d = el("details", { className: "decide", open: true }, el("summary", {}, "How the bot decided"));
+  const d = el("details", { className: "decide" }, el("summary", {}, "How the bot decided"));
   const li = (...k) => el("li", {}, ...k);
   const meter = el("div", { className: "meter" }, el("div", { className: r.sure ? "ok" : "", style: `width:${Math.round(r.best * 100)}%` }), el("i", { title: "75% line" }));
   d.append(el("ol", {},
@@ -804,10 +784,11 @@ $("chatForm").onsubmit = e => {
   say("me", q);
   if (q.toLowerCase() === "quit") {
     ended = true; checkChat();
-    return say("sys", "The chat has ended. ", el("button", { type: "button", className: "ghost", textContent: "Start again", onclick: () => { ended = false; $("chat").replaceChildren(); say("sys", "A new chat. Ask anything."); checkChat(); } }));
+    return say("sys", "Chat ended. Type nothing more, or start again. ", el("button", { type: "button", className: "ghost", textContent: "Start again", onclick: () => { ended = false; $("chat").replaceChildren(); say("sys", "A new chat. Ask anything."); checkChat(); } }));
   }
   const r = think(bot, q);
   say("bot", r.answer, decision(q, r));
+  $("say").focus();
 };
 for (const q of ["hi", "i want a rental car", "do you have bikes?", "wher is the stor", "do you sell pizza?"])
   $("examples").append(el("button", { type: "button", className: "ghost", textContent: q, onclick: () => { $("say").value = q; $("chatForm").requestSubmit(); } }));
