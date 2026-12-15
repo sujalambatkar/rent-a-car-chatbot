@@ -7,11 +7,11 @@ A guided web lesson for school students, based on "Application 5 – Chatbot" fr
 The 4 steps of application building, as 4 steps on the page:
 
 1. **Understand the problem:** travellers cannot easily find rental shops, learn the rules or compare options. Can a chatbot help?
-2. **Data acquisition:** the course's `intents.json` as a table (or raw JSON). Students can add their own sentence or reply.
+2. **Data acquisition:** the course's `intents.json` as a table . Students can add their own sentence or reply.
 3. **Train the model**, one stage at a time: tokenization, word roots (stemming), bag of words, the neural network, then real training with live loss and accuracy charts.
 4. **Test and use:** measured training and validation accuracy, a messenger-style chat with a "How the bot decided" panel, and a continuous-improvement box (add a missed sentence, retrain, compare).
 
-Every stage has a "What is happening and why?" box, hover tooltips for key words and a "Show me the code" box with the course's real Python.
+Every stage has a "What is happening and why?" box and hover tooltips for key words.
 
 ## Run it
 
@@ -30,7 +30,7 @@ The same as the course: the `intents.json` data, NLTK-style tokenizing, Porter s
 
 Different (on purpose, so it can run in any browser):
 
-- **JavaScript, not Python.** The tokenizer, stemmer and network are written in JavaScript. PyTorch and NLTK cannot run in a web page. The Python in the "Show me the code" boxes is the course's own code, for reading only.
+- **JavaScript, not Python.** The tokenizer, stemmer and network are written in JavaScript. PyTorch and NLTK cannot run in a web page. 
 - **No `ChatBot.pth`.** A web page cannot write a PyTorch file, so the trained model lives in the page while it is open.
 - **80/20 split.** The course trains on all the data and shows no test score. This lesson holds back about 20% of each topic's sentences and reports real training and validation accuracy. The 80% figure on the course slide is about speech recognition, so it is not used. With about 20 held-out sentences, the score moves a few points between runs.
 - **Extra data:** more example sentences (marked purple in Step 2), a new "bikes" topic whose reply is made up, and a hidden "not taught" topic so off-topic questions get the fallback.

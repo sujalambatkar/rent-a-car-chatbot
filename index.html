@@ -134,9 +134,8 @@
     <div class="why"><b>What is happening and why?</b>
       A bot only knows what we show it. You can <b>create your own data</b> (slow, but made for your problem) or <b>use a pre-built dataset</b> (fast, but maybe not a perfect fit). This lesson uses a pre-built dataset. Purple chips are extra sentences added for this lesson. Green chips are yours.
     </div>
-    <div class="row"><button class="ghost" id="rawBtn" aria-pressed="false">Show raw JSON</button><span class="note" id="dataCount"></span></div>
+    <div class="row"><span class="note" id="dataCount"></span></div>
     <div class="tablewrap" id="dataTable"></div>
-    <pre id="raw" hidden></pre>
     <h3>Add your own data</h3>
     <form class="row" id="addForm">
       <label>Topic <select id="addTag" aria-label="Topic"></select></label>
@@ -145,7 +144,6 @@
       <button>Add</button>
     </form>
     <p id="addMsg" class="note" aria-live="polite"></p>
-    <div id="code2"></div>
     <div class="nav"><button class="ghost" data-go="1">Back</button><button data-go="3">Next: train the model</button></div>
   </section>
 
@@ -172,7 +170,6 @@
         <button id="ask">Send</button>
       </form>
       <div class="examples" id="examples" aria-label="Example questions"><span class="note">Try:</span></div>
-      <div id="code4"></div>
       <h3>Continuous improvement</h3>
       <div class="why"><b>What is happening and why?</b>
         Real bots are never finished. When the bot gets a question wrong, we add that sentence to the right topic and <b>retrain</b>. Then we check if the accuracy changed. This is the feedback loop.
@@ -427,123 +424,6 @@ const GLOSS = {
 };
 const T = (w, label) => `<span class="term" tabindex="0" data-tip="${GLOSS[w].replace(/"/g, "&quot;")}">${label || w}</span>`;
 
-// The real Python from the course (train.py and test.py), shown next to each step.
-const CODE = {
-  data: `def loadDataForTraining(fileName:str):
-    global DATA
-    with open('intents.json', 'r') as f:
-        intents = json.load(f)
-    all_words = []
-    tags = []
-    xy = []
-    # loop through each sentence in our intents patterns
-    for intent in intents['intents']:
-        tag = intent['tag']
-        # add to tag list
-        tags.append(tag)
-        for pattern in intent['patterns']:
-            # tokenize each word in the sentence
-            w = tokenize(pattern)
-            # add to our words list
-            all_words.extend(w)
-            # add to xy pair
-            xy.append((w, tag))`,
-  tokenize: `import nltk
-nltk.download('punkt')
-
-def tokenize(sentence):
-    """
-    split sentence into array of words/tokens
-    a token can be a word or punctuation character, or number
-    """
-    return nltk.word_tokenize(sentence)`,
-  stem: `from nltk.stem.porter import PorterStemmer
-stemmer = PorterStemmer()
-
-def stem(word):
-    """
-    stemming = find the root form of the word
-    examples:
-    words = ["organize", "organizes", "organizing"]
-    words = [stem(w) for w in words]
-    -> ["organ", "organ", "organ"]
-    """
-    return stemmer.stem(word.lower())
-
-# in loadDataForTraining: stem and lower each word, remove duplicates, sort
-ignore_words = ['?', '.', '!']
-all_words = [stem(w) for w in all_words if w not in ignore_words]
-all_words = sorted(set(all_words))`,
-  bag: `def bag_of_words(tokenized_sentence, words):
-    """
-    return bag of words array:
-    1 for each known word that exists in the sentence, 0 otherwise
-    example:
-    sentence = ["hello", "how", "are", "you"]
-    words = ["hi", "hello", "I", "you", "bye", "thank", "cool"]
-    bog   = [  0 ,    1 ,    0 ,   1 ,    0 ,    0 ,      0]
-    """
-    # stem each word
-    sentence_words = [stem(word) for word in tokenized_sentence]
-    # initialize bag with 0 for each word
-    bag = np.zeros(len(words), dtype=np.float32)
-    for idx, w in enumerate(words):
-        if w in sentence_words:
-            bag[idx] = 1
-    return bag`,
-  net: `class NeuralNet(nn.Module):
-    def __init__(self, input_size, hidden_size, num_classes):
-        super(NeuralNet, self).__init__()
-        self.l1 = nn.Linear(input_size, hidden_size)
-        self.l2 = nn.Linear(hidden_size, hidden_size)
-        self.l3 = nn.Linear(hidden_size, num_classes)
-        self.relu = nn.ReLU()
-
-    def forward(self, x):
-        out = self.l1(x)
-        out = self.relu(out)
-        out = self.l2(out)
-        out = self.relu(out)
-        out = self.l3(out)
-        # no activation and no softmax at the end
-        return out`,
-  train: `# Hyper-parameters
-num_epochs = 1000
-batch_size = 8
-learning_rate = 0.001
-hidden_size = 8
-
-MODEL = NeuralNet(input_size, hidden_size, output_size).to(device)
-criterion = nn.CrossEntropyLoss()
-optimizer = torch.optim.Adam(MODEL.parameters(), lr=learning_rate)
-for epoch in range(num_epochs):
-    for (words, labels) in train_loader:
-        # Forward pass
-        outputs = MODEL(words)
-        loss = criterion(outputs, labels)
-        # Backward and optimize
-        optimizer.zero_grad()
-        loss.backward()
-        optimizer.step()
-
-# Save the model
-torch.save(Modeldata, "ChatBot.pth")`,
-  predict: `def getPredictionsFromModel():
-    output = model(processed_data)
-    _, predicted = torch.max(output, dim=1)
-    tag = tags[predicted.item()]
-
-    probs = torch.softmax(output, dim=1)
-    prob = probs[0][predicted.item()]
-    if prob.item() > 0.75:
-        for intent in intents['intents']:
-            if tag == intent["tag"]:
-                result = random.choice(intent['responses'])
-    else:
-        result = "I do not understand..."`
-};
-const codeBox = text => el("details", {}, el("summary", {}, "Show me the code (Python)"), el("pre", { textContent: text }));
-
 /* ---------- Stepper and the four steps of application building ---------- */
 let step = 1, stage = 0, busy = false;
 const STEP_NAMES = ["Understand", "Data", "Train", "Test and use"];
@@ -576,18 +456,10 @@ function renderData() {
     el("td", {}, ...d.responses.map(r => el("div", { textContent: "• " + r })))));
   $("dataTable").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...["Tag (topic)", "Patterns: what users type", "Responses: what the bot says"].map(h => el("th", {}, h)))), el("tbody", {}, ...rows)));
   $("dataCount").textContent = `${DATA.length} tags, ${DATA.reduce((n, d) => n + d.patterns.length, 0)} patterns`;
-  $("raw").textContent = JSON.stringify({ intents: DATA.map(d => ({ tag: d.tag, patterns: d.patterns.map(p => p.text), responses: d.responses })) }, null, 2);
   const keep = $("addTag").value;
   for (const id of ["addTag", "fixTag"]) $(id).replaceChildren(...DATA.map(d => el("option", { value: d.tag, textContent: d.name })));
   if (keep) $("addTag").value = keep;
-  $("code2").replaceChildren(codeBox(CODE.data));
 }
-$("rawBtn").onclick = () => {
-  const show = $("raw").hidden;
-  $("raw").hidden = !show; $("dataTable").hidden = show;
-  $("rawBtn").textContent = show ? "Show the table" : "Show raw JSON";
-  $("rawBtn").setAttribute("aria-pressed", show);
-};
 // Add a sentence or reply. Sentences added after the split always go to training.
 function addPattern(tag, text, src) {
   const d = DATA.find(x => x.tag === tag);
@@ -633,13 +505,12 @@ function renderStage() {
     const show = () => out.replaceChildren(el("p", {}, `${tokenize(sample).length} tokens:`), ...tokenize(sample).map(t => el("span", { className: "chip clue", textContent: t })),
       el("p", { className: "note", textContent: "Punctuation such as ? is dropped, like the course code (it ignores ? . !)." }));
     body.append(sampleInput(show), out); show();
-    body.append(codeBox(CODE.tokenize));
   } else if (stage === 1) {
     body = stageFrame("b. Word roots (stemming)", `"Rent", "renting" and "rented" mean nearly the same thing. ${T("stemming", "Stemming")} cuts each word to its root and makes it lowercase, so the bot treats them as one word. This means the bot needs fewer examples.`);
     const show = () => out.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...["Token", "After lowercase and stemming"].map(h => el("th", {}, h)))),
       el("tbody", {}, ...tokenize(sample).map(t => el("tr", {}, el("td", { textContent: t }), el("td", {}, el("b", { textContent: stem(t) })))))));
     body.append(sampleInput(show), out); show();
-    body.append(el("p", { className: "note", textContent: "Try: renting, rented, rentals, cars, booking." }), codeBox(CODE.stem));
+    body.append(el("p", { className: "note", textContent: "Try: renting, rented, rentals, cars, booking." }));
   } else if (stage === 2) {
     body = stageFrame("c. Bag of words", `A neural network only understands numbers. The bot makes a list of every word it knows, called the ${T("vocabulary")}. For a sentence, it writes <b>1</b> for each word that is in the sentence and <b>0</b> for each word that is not. This list is the ${T("bag of words", "bag of words")}. Order is ignored, like words dropped in a bag.`);
     const show = () => {
@@ -651,11 +522,9 @@ function renderStage() {
         el("p", { className: "note", textContent: unknown.length ? `Words the bot does not know are ignored: ${unknown.join(", ")}` : "The bot knows every word in this sentence." }));
     };
     body.append(sampleInput(show), out); show();
-    body.append(codeBox(CODE.bag));
   } else if (stage === 3) {
     const vocab = previewVocab().length;
     body = stageFrame("d. The neural network", `The ${T("neural network")} is the part that learns. The bag of words goes in on the left. It passes through two ${T("layer", "hidden layers")} of ${HIDDEN} nodes. On the right is one node for each tag. The tag with the biggest number is the bot's guess. Training changes the strength of the lines to make the guesses better.`, netSvg(vocab));
-    body.append(codeBox(CODE.net));
   } else {
     body = stageE();
   }
@@ -716,7 +585,6 @@ function stageE() {
     }).then(() => { renderStage(); });
     if (bot) { drawCharts(bot.history); $("bar").style.width = "100%"; $("epochTxt").textContent = `Done. ${EPOCHS} epochs. Training accuracy ${pct(bot.trainAcc)}, validation accuracy ${pct(bot.valAcc)}.`; }
   });
-  box.append(codeBox(CODE.train));
   return box;
 }
 // Train and keep the result. Remembers the old scores so we can show the change.
@@ -747,7 +615,6 @@ function renderTest() {
   const miss = bot.missed.length ? el("div", {}, el("p", {}, "New sentences the bot got wrong:"), el("ul", {}, ...bot.missed.map(m => el("li", { textContent: `"${m.text}" → bot said ${m.got}, should be ${m.want}` })))) : el("p", {}, "The bot got every new sentence right this time.");
   res.append(el("details", {}, el("summary", {}, "Accuracy for each tag"), el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ...["Tag", "Training right", "Validation right"].map(h => el("th", {}, h)))), el("tbody", {}, ...rows))), miss));
   if (!$("chat").children.length) say("sys", "Hi! I'm Rent-A-car. Ask me about cars, bikes, opening hours, payments or delivery.");
-  $("code4").replaceChildren(codeBox(CODE.predict));
   checkChat();
 }
 function checkChat() { $("say").disabled = $("ask").disabled = ended; for (const b of $("examples").querySelectorAll("button")) b.disabled = ended; }
