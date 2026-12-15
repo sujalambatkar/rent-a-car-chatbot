@@ -4,92 +4,198 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rent-A-car Chatbot</title>
-<meta name="claude:search" content="A car and bike rental chatbot lesson for students. Tick topics, train a small neural network in the browser, then type questions to see what the bot learned.">
+<meta name="claude:search" content="A guided lesson for students: build the Rent-A-car chatbot in 4 steps. See the data, watch each training stage, train a small neural network in the browser, then test it.">
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; font-size: 18px; line-height: 1.45; background: #eef4ff; color: #1d2540; }
-  main { max-width: 700px; margin: 0 auto; padding: 16px; }
-  h1 { text-align: center; margin: 8px 0; }
-  h2 { font-size: 1.2rem; margin: 0 0 8px; }
-  button { font: inherit; font-weight: 600; border: 2px solid #2748c9; border-radius: 10px; background: #2748c9; color: #fff; padding: 10px 18px; cursor: pointer; }
-  button:disabled { opacity: .5; cursor: wait; }
-  .tabs { display: flex; gap: 8px; margin: 12px 0; }
-  .tabs button { flex: 1; background: #fff; color: #2748c9; }
-  .tabs button[aria-selected="true"] { background: #2748c9; color: #fff; }
-  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; }
-  .topic { border: 2px solid #d5def5; border-radius: 10px; padding: 10px; margin-bottom: 8px; }
-  .topic label { display: block; font-weight: 700; cursor: pointer; }
-  .topic p { margin: 4px 0 0 28px; font-size: .9rem; }
-  input { width: 18px; height: 18px; margin-right: 8px; }
-  .row { display: flex; gap: 8px; }
-  #say { flex: 1; min-width: 0; width: auto; height: auto; margin: 0; font: inherit; padding: 9px; border: 2px solid #b9c6e8; border-radius: 10px; }
-  .asked { font-weight: 700; margin-top: 14px; }
-  .answer { background: #e5ecff; border-radius: 10px; padding: 10px 14px; margin-top: 4px; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", sans-serif; font-size: 17px; line-height: 1.5; background: #eef4ff; color: #1d2540; }
+  main { max-width: 920px; margin: 0 auto; padding: 12px 16px 40px; }
+  h1 { text-align: center; margin: 14px 0 2px; font-size: 1.7rem; }
+  h2 { font-size: 1.3rem; margin: 0 0 8px; }
+  h3 { font-size: 1.05rem; margin: 14px 0 6px; }
+  p { margin: 6px 0; }
+  code, pre { font-family: ui-monospace, Menlo, Consolas, monospace; }
+  button { font: inherit; font-weight: 600; border: 2px solid #2748c9; border-radius: 10px; background: #2748c9; color: #fff; padding: 8px 16px; cursor: pointer; }
+  button.ghost { background: #fff; color: #2748c9; }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  :focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
   [hidden] { display: none !important; }
-  .flow { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0; margin: 0 0 4px; list-style: none; font-size: .85rem; font-weight: 700; }
-  .flow li { background: #fff; border-radius: 20px; padding: 4px 10px; }
-  .flow li + li::before { content: "\2192  "; color: #2748c9; }
-  .picture { text-align: center; margin: 8px 0 4px; }
-  .box { border: 2px solid #d5def5; border-radius: 12px; padding: 8px; }
-  .box > small { display: block; color: #48527a; margin-bottom: 4px; }
-  .box.yes { background: #e6f6e6; border-color: #3b9b4a; }
-  .box.no { background: #fff1e0; border-color: #d98a1f; }
-  .down { color: #2748c9; font-size: 1.3rem; line-height: 1.3; }
-  .chip { display: inline-block; border-radius: 8px; padding: 2px 10px; margin: 2px; background: #eef0f6; color: #6b7391; }
+  .sub { text-align: center; margin: 0 0 10px; color: #3a4468; }
+
+  /* stepper */
+  .stepper { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; list-style: none; padding: 0; margin: 10px 0 14px; }
+  .stepper button { width: 100%; background: #fff; color: #2748c9; padding: 8px 6px; font-size: .88rem; border-color: #c5d0ee; }
+  .stepper button b { display: block; font-size: 1.1rem; }
+  .stepper button[aria-current="step"] { background: #2748c9; color: #fff; border-color: #2748c9; }
+  .stepper button.done { border-color: #3b9b4a; }
+
+  .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(30, 50, 120, .08); }
+  .why { background: #fff8e1; border-left: 6px solid #f2a900; border-radius: 8px; padding: 10px 14px; margin: 12px 0; }
+  .why b:first-child { display: block; }
+  .nav { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; }
+  .note { color: #48527a; font-size: .92rem; }
+  .warn { background: #fff1e0; border-left: 6px solid #d98a1f; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+  .good { background: #e6f6e6; border-left: 6px solid #3b9b4a; border-radius: 8px; padding: 8px 12px; margin: 8px 0; }
+
+  /* glossary tooltips */
+  .term { border-bottom: 2px dotted #2748c9; cursor: help; position: relative; }
+  .term:hover::after, .term:focus::after { content: attr(data-tip); position: absolute; left: 0; top: 1.5em; z-index: 20; width: 17em; max-width: 70vw; background: #1d2540; color: #fff; padding: 8px 10px; border-radius: 8px; font-size: .85rem; font-weight: 400; line-height: 1.35; }
+
+  /* four steps bar */
+  .lifecycle { list-style: none; padding: 0; margin: 10px 0; display: grid; gap: 6px; }
+  .lifecycle li { background: #eef4ff; border-radius: 8px; padding: 8px 12px; border: 2px solid transparent; }
+  .lifecycle li.here { border-color: #2748c9; background: #dfe8ff; font-weight: 700; }
+  .lifecycle small { display: block; font-weight: 400; color: #48527a; }
+  .progress { height: 14px; background: #dfe5f5; border-radius: 8px; overflow: hidden; margin: 6px 0; }
+  .progress > div { height: 100%; width: 0; background: #2748c9; transition: width .15s; }
+
+  /* tables and chips */
+  table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+  th, td { border: 1px solid #d5def5; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef4ff; }
+  .chip { display: inline-block; border-radius: 8px; padding: 1px 9px; margin: 2px; background: #eef0f6; color: #3a4468; }
   .chip.clue { background: #2748c9; color: #fff; }
-  .said { white-space: pre-line; }
   .chip.new { background: #ffd9a8; color: #1d2540; }
-  #inside li { margin-bottom: 10px; }
-  details { border: 2px solid #d5def5; border-radius: 10px; padding: 8px 12px; margin-top: 6px; }
+  .chip.lesson { background: #e8e1ff; }
+  .chip.you { background: #cdeccf; }
+  .tablewrap { overflow-x: auto; }
+  pre { background: #1d2540; color: #e8eeff; padding: 12px; border-radius: 10px; overflow: auto; font-size: .82rem; line-height: 1.4; margin: 8px 0 0; }
+  details { border: 2px solid #d5def5; border-radius: 10px; padding: 6px 12px; margin-top: 10px; }
   summary { font-weight: 700; color: #2748c9; cursor: pointer; }
-  .guess { display: grid; grid-template-columns: 9.5em 1fr 3em; gap: 8px; align-items: center; font-size: .9rem; margin-bottom: 4px; }
-  .guess.top { font-weight: 700; }
+  input[type=text], select { font: inherit; padding: 8px; border: 2px solid #b9c6e8; border-radius: 10px; min-width: 0; background: #fff; color: inherit; }
+  input[type=text] { flex: 1 1 16em; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+
+  /* stage bar inside step 3 */
+  .stages { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .stages button { background: #fff; color: #2748c9; border-color: #c5d0ee; padding: 4px 12px; font-size: .9rem; }
+  .stages button[aria-current="true"] { background: #2748c9; color: #fff; border-color: #2748c9; }
+
+  /* bag of words grid */
+  .grid { display: flex; flex-wrap: wrap; gap: 3px; max-height: 300px; overflow: auto; border: 2px solid #d5def5; border-radius: 10px; padding: 6px; }
+  .cell { width: 74px; text-align: center; border: 1px solid #d5def5; border-radius: 6px; font-size: .75rem; padding: 2px; color: #5a6385; overflow: hidden; text-overflow: ellipsis; }
+  .cell b { display: block; font-size: .95rem; }
+  .cell.on { background: #2748c9; color: #fff; border-color: #2748c9; }
+  .vector { font-family: ui-monospace, Menlo, monospace; word-break: break-all; letter-spacing: 1px; }
+  .vector b { color: #2748c9; background: #ffe9a8; }
+
+  svg text { font-family: system-ui, sans-serif; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 10px; }
+  .chart { border: 2px solid #d5def5; border-radius: 10px; padding: 6px; }
+  .legend span { margin-right: 12px; font-size: .85rem; font-weight: 700; }
+
+  /* result cards */
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 10px 0; }
+  .stat { background: #eef4ff; border-radius: 12px; padding: 10px; text-align: center; }
+  .stat b { display: block; font-size: 1.8rem; color: #2748c9; }
+
+  /* chat */
+  .chat { background: #f5f8ff; border: 2px solid #d5def5; border-radius: 14px; height: 440px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 88%; padding: 8px 12px; border-radius: 14px; white-space: pre-line; }
+  .msg.me { align-self: flex-end; background: #2748c9; color: #fff; border-bottom-right-radius: 4px; }
+  .msg.bot { align-self: flex-start; background: #fff; border: 2px solid #d5def5; border-bottom-left-radius: 4px; }
+  .msg.bot .name { font-size: .78rem; font-weight: 700; color: #2748c9; display: block; }
+  .msg.sys { align-self: center; font-size: .85rem; color: #48527a; background: transparent; }
+  .decide { font-size: .88rem; white-space: normal; }
+  .decide ol { padding-left: 20px; margin: 6px 0; }
+  .decide li { margin-bottom: 6px; }
+  .meter { position: relative; height: 16px; background: #dfe5f5; border-radius: 8px; margin: 4px 0; }
+  .meter > div { height: 100%; border-radius: 8px; background: #d98a1f; }
+  .meter > div.ok { background: #3b9b4a; }
+  .meter > i { position: absolute; top: -3px; bottom: -3px; width: 3px; background: #1d2540; left: 75%; }
   .examples { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .examples button { font-size: .85rem; padding: 4px 10px; background: #fff; color: #2748c9; }
+  .examples button { font-size: .85rem; padding: 3px 10px; background: #fff; color: #2748c9; }
 </style>
 </head>
 <body>
 <main>
   <h1>Rent-A-car Chatbot</h1>
-  <p style="text-align:center">Rent-A-car helps travellers rent cars and bikes. Teach it, then test it.</p>
-  <ol class="flow" aria-label="How the bot works">
-    <li>Your words</li><li>Bot's guess</li><li>Answer</li>
-  </ol>
-  <div class="tabs" role="tablist">
-    <button role="tab" id="tabTrain" aria-selected="true">1. Train</button>
-    <button role="tab" id="tabTest" aria-selected="false">2. Test</button>
-  </div>
+  <p class="sub">Build a chatbot in 4 steps. Watch how it learns.</p>
 
-  <section id="train" role="tabpanel">
-    <div class="card">
-      <h2>Step 1: Choose what to teach</h2>
-      <p>Tick at least 2 topics. The bot learns the example sentences under each one.</p>
-      <div id="topics"></div>
+  <ol class="stepper" id="stepper" aria-label="The 4 steps"></ol>
+
+  <!-- STEP 1 -->
+  <section id="s1" class="card">
+    <h2>Step 1: Understand the problem</h2>
+    <p>Travellers find it hard to <b>find rental shops</b>, <b>understand the rental rules</b> and <b>compare their options</b>.</p>
+    <p>A chatbot called <b>Rent-A-car</b> could answer these questions at any time of day.</p>
+    <p style="font-size:1.15rem"><b>Can we simplify this with an AI chatbot?</b></p>
+    <div class="why"><b>What is happening and why?</b>
+      Before we build anything, we must know the problem. If we skip this, we may build something nobody needs. The chatbot will use <b>NLP</b> (<span class="term" tabindex="0" data-tip="Natural Language Processing: teaching computers to work with human language, like English.">Natural Language Processing</span>) to read what people type.
     </div>
-    <div class="card">
-      <h2>Step 2: Train</h2>
-      <button id="trainBtn">Train the bot</button>
-      <p id="status" aria-live="polite">The bot has not learned anything yet.</p>
-    </div>
-    <div class="card" id="inside" hidden></div>
+    <h3>The 4 steps of application building</h3>
+    <ol class="lifecycle" id="lifecycle"></ol>
+    <div class="nav"><span></span><button data-go="2">Next: get the data</button></div>
   </section>
 
-  <section id="test" role="tabpanel" hidden>
-    <div class="card">
-      <h2>Ask the bot</h2>
-      <p id="warn"></p>
-      <form class="row" id="form">
-        <input type="text" id="say" placeholder="Type your question" aria-label="Your question" autocomplete="off">
-        <button id="ask">Ask</button>
+  <!-- STEP 2 -->
+  <section id="s2" class="card" hidden>
+    <h2>Step 2: Data acquisition</h2>
+    <p>The bot learns from a file called <code>intents.json</code>. Each <b>tag</b> is a topic. It has <b>patterns</b> (things a user might type) and <b>responses</b> (what the bot may say back).</p>
+    <div class="why"><b>What is happening and why?</b>
+      A bot only knows what we show it. You can <b>create your own data</b> (slow, but made for your problem) or <b>use a pre-built dataset</b> (fast, but maybe not a perfect fit). This lesson uses the course's pre-built file. Purple chips are extra sentences added for this lesson. Green chips are yours.
+    </div>
+    <div class="row"><button class="ghost" id="rawBtn" aria-pressed="false">Show raw JSON</button><span class="note" id="dataCount"></span></div>
+    <div class="tablewrap" id="dataTable"></div>
+    <pre id="raw" hidden></pre>
+    <h3>Add your own data</h3>
+    <form class="row" id="addForm">
+      <label>Topic <select id="addTag" aria-label="Topic"></select></label>
+      <label>Add a <select id="addKind"><option value="pattern">pattern (what a user types)</option><option value="response">response (what the bot says)</option></select></label>
+      <input type="text" id="addText" placeholder="Type it here" aria-label="Your new text" autocomplete="off">
+      <button>Add</button>
+    </form>
+    <p id="addMsg" class="note" aria-live="polite"></p>
+    <div id="code2"></div>
+    <div class="nav"><button class="ghost" data-go="1">Back</button><button data-go="3">Next: train the model</button></div>
+  </section>
+
+  <!-- STEP 3 -->
+  <section id="s3" class="card" hidden>
+    <h2>Step 3: Train the model</h2>
+    <div class="stages" id="stages"></div>
+    <div id="stageBody"></div>
+    <div class="nav"><button class="ghost" id="stageBack">Back</button><button id="stageNext">Next</button></div>
+  </section>
+
+  <!-- STEP 4 -->
+  <section id="s4" class="card" hidden>
+    <h2>Step 4: Test and use</h2>
+    <div id="noModel" class="warn" hidden>The bot is not trained yet. <button class="ghost" data-go="3">Go to Step 3</button></div>
+    <div id="stale" class="warn" hidden><span id="staleMsg">You changed the data after training. The bot does not know yet.</span> <button id="staleBtn">Retrain now</button></div>
+    <div id="testBody" hidden>
+      <h3>How good is the bot?</h3>
+      <div id="results"></div>
+      <h3>Chat with Rent-A-car</h3>
+      <div class="chat" id="chat" role="log" aria-live="polite"></div>
+      <form class="row" id="chatForm">
+        <input type="text" id="say" placeholder="Type your question (type quit to end)" aria-label="Your question" autocomplete="off">
+        <button id="ask">Send</button>
       </form>
-      <div class="examples" id="examples"></div>
-      <div id="chat" aria-live="polite"></div>
+      <div class="examples" id="examples" aria-label="Example questions"></div>
+      <div id="code4"></div>
+      <h3>Continuous improvement</h3>
+      <div class="why"><b>What is happening and why?</b>
+        Real bots are never finished. When the bot gets a question wrong, we add that sentence to the right topic and <b>retrain</b>. Then we check if the accuracy changed. This is the feedback loop.
+      </div>
+      <form class="row" id="fixForm">
+        <label>It should be <select id="fixTag" aria-label="Correct topic"></select></label>
+        <input type="text" id="fixText" placeholder="The sentence the bot got wrong" aria-label="Sentence the bot got wrong" autocomplete="off">
+        <button type="button" class="ghost" id="useLast">Use my last question</button>
+        <button id="fixBtn">Add and retrain</button>
+      </form>
+      <p id="fixMsg" aria-live="polite"></p>
     </div>
+    <div class="nav"><button class="ghost" data-go="3">Back</button><span></span></div>
   </section>
+
+  <details class="card">
+    <summary>Glossary: words used in this lesson</summary>
+    <dl id="glossary"></dl>
+  </details>
 </main>
 
 <script>
-// The chatbot's own data, copied from intents.json.
+/* ENGINE START */
 const ORIGINAL = [
   {"tag": "greeting", "patterns": ["Hi", "Hey", "How are you", "Is anyone there?", "Hello", "Good day"], "responses": ["Hey :-)", "Hello, thanks for visiting", "Hi there, what can I do for you?", "Hi there, how can I help?"]},
   {"tag": "goodbye", "patterns": ["Bye", "See you later", "Goodbye"], "responses": ["See you later, thanks for visiting", "Have a nice day", "Bye! Come back again soon."]},
@@ -120,15 +226,7 @@ const ADDED = {
 const bikes = { tag: "bikes", patterns: ["Do you have bikes?", "Which bikes do you have?", "Do you rent bikes?", "Can I rent a bike?", "I need a bike", "Bike rental"], responses: ["Yes, we rent bikes too. Please ask at our rental store."] };
 // Sentences the bot should NOT answer. It learns to say it does not understand.
 const UNKNOWN = { tag: "unknown", patterns: ["Do you sell phones?", "Can you book a flight?", "What is the weather?", "Who won the match?", "How much is a hotel room?", "Order me some food", "Help me with my homework", "Do I need a passport?", "How much does it cost?", "Play some music", "Do you sell clothes?", "Do you sell shoes?", "What do I need for school?", "What is your favorite food?"], responses: ["I do not understand..."] };
-
 const NAMES = { greeting: "Saying hello", goodbye: "Saying goodbye", location: "Location", hours: "Opening hours", thanks: "Saying thanks", cars: "Cars", bikes: "Bikes", opentoday: "Open today", payments: "Payments", delivery: "Delivery", funny: "Jokes", rent: "Renting a car", unknown: "Something I was not taught" };
-const TOPICS = [...ORIGINAL.map(t => ({ ...t, patterns: [...t.patterns, ...(ADDED[t.tag] || [])] })), bikes]
-  .map(t => ({ ...t, name: NAMES[t.tag], examples: t.patterns }));
-const NOT_TAUGHT = { ...UNKNOWN, name: NAMES.unknown, examples: UNKNOWN.patterns };
-
-const $ = id => document.getElementById(id);
-function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
-let bot = null, busy = false;
 
 /* ---------- Words: the same steps as the Python chatbot ---------- */
 // Split into words, like NLTK's tokenizer: "what's" becomes "what" and "'s".
@@ -210,8 +308,10 @@ function forward(net, x) {
 }
 function learnBatch(net, batch, step) {
   const grads = net.map(L => L.w.map(row => row.map(() => 0)));
+  let loss = 0; // average cross-entropy over the batch, for the loss chart
   for (const { x, y } of batch) {
     const { inputs, probs } = forward(net, x);
+    loss -= Math.log(Math.max(probs[y], 1e-12)) / batch.length;
     let delta = probs.map((p, i) => p - (i === y ? 1 : 0));
     for (let l = 2; l >= 0; l--) {
       const inp = inputs[l];
@@ -225,146 +325,513 @@ function learnBatch(net, batch, step) {
     L.v[o][i] = 0.999 * L.v[o][i] + 0.001 * g * g;
     row[i] -= 0.001 * (L.m[o][i] / (1 - 0.9 ** step)) / (Math.sqrt(L.v[o][i] / (1 - 0.999 ** step)) + 1e-8);
   })));
-}
-function makeData(list) {
-  const vocab = [...new Set(list.flatMap(t => t.examples.flatMap(words)))].sort();
-  const data = list.flatMap((t, y) => t.examples.map(e => ({ x: toNumbers(e, vocab), y })));
-  return { vocab, data };
-}
-const score = (net, data) => data.filter(d => { const p = forward(net, d.x).probs; return p.indexOf(Math.max(...p)) === d.y; }).length;
-
-/* ---------- Show what happens inside ---------- */
-// Tell the story of the training in plain sentences.
-function showInside(list, vocab, sentences, rounds, before, after) {
-  const changed = list.flatMap(t => t.examples.flatMap(tokenize)).find(w => /^[a-z]{4,}(s|ing|ed)$/.test(w) && stem(w) !== w);
-  const steps = [
-    ["Reading", `The bot read ${sentences} example sentences and split each one into words.`],
-    ["Finding word roots", "It cut words down to their root" + (changed ? `, so "${changed}" became "${stem(changed)}".` : ".")],
-    ["Turning words into numbers", `Computers work with numbers. The bot made a list of ${vocab.length} words. For each sentence, it wrote 1 if a word was there, and 0 if not.`],
-    ["Practicing", `It guessed the topic, fixed its mistakes, and tried again ${rounds} times. At first it got ${before} of ${sentences} right. Now it gets ${after} of ${sentences}.`]
-  ];
-  $("inside").replaceChildren(el("h2", {}, "What happened during training?"),
-    el("ol", {}, ...steps.map(([title, text]) => el("li", {}, el("b", {}, title + ": "), text))));
-  $("inside").hidden = false;
+  return loss;
 }
 
-/* ---------- Train tab ---------- */
-const boxes = TOPICS.map(t => {
-  const box = el("input", { type: "checkbox", checked: true });
-  $("topics").append(el("div", { className: "topic" }, el("label", {}, box, t.name), el("p", {}, t.examples.join(" \u00b7 "))));
-  return box;
-});
+/* ---------- The lesson's own network pieces: training, scoring, answering ---------- */
+const HIDDEN = 8, EPOCHS = 1000, BATCH = 8, THRESHOLD = 0.75;
+const pick = list => list[Math.floor(Math.random() * list.length)];
 
-// Any change to the choices means the bot has to be trained again.
-function forget() {
-  bot = null;
-  $("chat").replaceChildren();
-  $("inside").hidden = true;
-  $("status").textContent = "Press the Train button to teach the bot.";
+// Build the lesson's data: the course file, plus the extra sentences added for this lesson.
+function freshData() {
+  const course = ORIGINAL.map(t => ({
+    tag: t.tag,
+    patterns: [...t.patterns.map(text => ({ text, src: "course" })), ...(ADDED[t.tag] || []).map(text => ({ text, src: "lesson" }))],
+    responses: [...t.responses]
+  }));
+  const extra = [bikes, UNKNOWN].map(t => ({ tag: t.tag, patterns: t.patterns.map(text => ({ text, src: "lesson" })), responses: [...t.responses] }));
+  return [...course, ...extra].map(d => ({ ...d, name: NAMES[d.tag] }));
 }
-for (const input of document.querySelectorAll("#train input")) input.onchange = forget;
+let DATA = freshData();
+let split = null;      // the 80/20 split, made once so the "new sentences" test stays the same
+let bot = null;        // the trained model and its scores
+let previous = null;   // scores before the last retraining
+let stale = false;     // true when data changed after training
 
-$("trainBtn").onclick = async () => {
-  const list = TOPICS.filter((t, i) => boxes[i].checked);
-  if (list.length < 2) return $("status").textContent = "Please tick at least 2 topics.";
-  const classes = [...list, NOT_TAUGHT]; // the bot always learns what it should not answer
-  const { vocab, data } = makeData(classes);
-  const net = [layer(vocab.length, 8), layer(8, 8), layer(8, classes.length)];
-  const rounds = 1000; // how many times the bot practices
-  const lock = on => { busy = on; document.querySelectorAll("#train input, #train button").forEach(n => n.disabled = on); };
-  lock(true);
-  bot = null;
-  $("chat").replaceChildren();
-  $("inside").hidden = true;
-  const before = score(net, data);
-  let step = 0, right = 0;
-  for (let r = 1; r <= rounds; r++) {
-    const mixed = [...data];
-    for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
-    for (let i = 0; i < mixed.length; i += 8) learnBatch(net, mixed.slice(i, i + 8), ++step);
-    right = score(net, data);
-    if (r % Math.ceil(rounds / 40) === 0 || r === rounds) {
-      $("status").textContent = "The bot is practicing...";
-      await new Promise(done => setTimeout(done, 40));
-    }
+// A small seeded random generator, so the same sentences are held out every time.
+function seeded(seed) {
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+// Hold back about 20% of each topic's sentences. The bot never trains on them.
+function makeSplit() {
+  const rnd = seeded(7), train = [], val = [];
+  for (const d of DATA) {
+    const list = d.patterns.map(p => p.text);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    const held = list.length >= 4 ? Math.max(1, Math.round(list.length * 0.2)) : 0;
+    list.forEach((text, i) => (i < held ? val : train).push({ text, tag: d.tag }));
   }
-  bot = { net, vocab, topics: classes };
-  showInside(classes, vocab, data.length, rounds, before, right);
-  lock(false);
-  $("status").textContent = `Done! The bot got ${right} of ${data.length} sentences right. Now open the Test tab.`;
-};
-
-/* ---------- Test tab ---------- */
-// The same rule as the Python chatbot: answer only if more than 75% sure.
-function think(question) {
-  const x = toNumbers(question, bot.vocab);
-  const { probs } = forward(bot.net, x);
-  const best = Math.max(...probs);
-  const topic = bot.topics[probs.indexOf(best)];
-  const known = x.some(Boolean); // added: with no known word, do not guess
-  const sure = known && best > 0.75 && topic.tag !== "unknown";
-  const answer = sure ? topic.responses[Math.floor(Math.random() * topic.responses.length)] : "I do not understand...";
-  return { topic, best, known, sure, answer };
+  return { train, val };
 }
+const previewVocab = () => [...new Set(DATA.flatMap(d => d.patterns.flatMap(p => words(p.text))))].sort();
+const encode = (list, vocab, tags) => list.map(s => ({ x: toNumbers(s.text, vocab), y: tags.indexOf(s.tag), text: s.text }));
+const guess = (net, x) => { const p = forward(net, x).probs; return p.indexOf(Math.max(...p)); };
+const accuracy = (net, data) => data.length ? data.filter(d => guess(net, d.x) === d.y).length / data.length : null;
 
-// A simple picture: your words, then the bot's guess, then yes or no.
-function explain(question, t) {
-  const chips = tokenize(question).map(raw => {
-    const root = stem(raw), known = bot.vocab.includes(root);
-    return el("span", { className: "chip " + (known ? "clue" : "new") }, root === raw.toLowerCase() ? raw : `${raw} → ${root}`);
+function evaluate(net, train, val, tags) {
+  const perTag = tags.map((tag, y) => {
+    const a = train.filter(d => d.y === y), b = val.filter(d => d.y === y);
+    return { tag, trN: a.length, trOk: a.filter(d => guess(net, d.x) === y).length, vaN: b.length, vaOk: b.filter(d => guess(net, d.x) === y).length };
   });
-  const percent = Math.round(t.best * 100) + "%";
-  const guess = !t.known ? "No idea" : t.topic.tag === "unknown" ? t.topic.name : `${t.topic.name} (${percent} sure)`;
-  const reason = t.sure ? "I am more than 75% sure."
-    : !t.known ? "I do not know any of these words."
-    : t.topic.tag === "unknown" ? "This looks like something I cannot help with."
-    : "I need to be more than 75% sure.";
-  const box = (title, className, ...kids) => el("div", { className: "box " + className }, el("small", {}, title), ...kids);
-  const arrow = () => el("div", { className: "down" }, "↓");
-  return el("div", { className: "picture" },
-    box("1. Your words (blue = I know it, orange = new)", "", ...chips), arrow(),
-    box("2. My best guess", "", el("b", {}, guess)), arrow(),
-    box("3. Can I answer?", t.sure ? "yes" : "no", el("b", {}, t.sure ? "✅ Yes! " : "❌ No. "), reason));
+  return { trainAcc: accuracy(net, train), valAcc: accuracy(net, val), trN: train.length, vaN: val.length, perTag, missed: val.filter(d => guess(net, d.x) !== d.y).map(d => ({ text: d.text, got: tags[guess(net, d.x)], want: tags[d.y] })) };
 }
 
-let ended = false;
-$("form").onsubmit = e => {
-  e.preventDefault();
-  const question = $("say").value.trim();
-  if (!question || !bot || busy || ended) return;
-  $("say").value = "";
-  for (const old of $("chat").querySelectorAll(".picture")) old.remove(); // one picture at a time
-  const said = el("div", { className: "asked said" }, "you: " + question);
-  if (question.toLowerCase() === "quit") {
-    ended = true;
-    $("chat").prepend(said, el("div", { className: "answer" }, "The chat has ended. ",
-      el("button", { type: "button", textContent: "Start again", onclick: () => { ended = false; $("chat").replaceChildren(); checkTrained(); } })));
-    return checkTrained();
+// Really trains the network (nothing is faked). Calls onProgress every 10 epochs.
+async function trainModel(onProgress) {
+  if (!split) split = makeSplit();
+  const tags = DATA.map(d => d.tag);
+  const vocab = [...new Set(split.train.flatMap(s => words(s.text)))].sort();
+  const train = encode(split.train, vocab, tags), val = encode(split.val, vocab, tags);
+  const net = [layer(vocab.length, HIDDEN), layer(HIDDEN, HIDDEN), layer(HIDDEN, tags.length)];
+  const history = [];
+  let step = 0;
+  for (let e = 1; e <= EPOCHS; e++) {
+    const mixed = [...train];
+    for (let i = mixed.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [mixed[i], mixed[j]] = [mixed[j], mixed[i]]; }
+    let lossSum = 0, batches = 0;
+    for (let i = 0; i < mixed.length; i += BATCH) { lossSum += learnBatch(net, mixed.slice(i, i + BATCH), ++step); batches++; }
+    history.push({ loss: lossSum / batches, train: accuracy(net, train), val: accuracy(net, val) });
+    if (e % 10 === 0 || e === EPOCHS) { if (onProgress) onProgress(e, history); await new Promise(r => setTimeout(r, 0)); }
   }
-  const result = think(question);
-  // Newest question goes on top, so it is easy to find.
-  $("chat").prepend(said, el("div", { className: "answer" }, "Rent-A-car: " + result.answer), explain(question, result));
+  return { net, vocab, tags, history, ...evaluate(net, train, val, tags) };
+}
+
+// The same rule as the Python chatbot: answer only if more than 75% sure.
+function think(model, question) {
+  const x = toNumbers(question, model.vocab);
+  const { probs } = forward(model.net, x);
+  const order = probs.map((p, i) => [p, i]).sort((a, b) => b[0] - a[0]);
+  const best = order[0][0], tag = model.tags[order[0][1]];
+  const topic = DATA.find(d => d.tag === tag);
+  const known = x.some(Boolean); // added for the lesson: with no known word, do not guess
+  const sure = known && best > THRESHOLD && tag !== "unknown";
+  return { x, top: order.slice(0, 3).map(([p, i]) => ({ p, tag: model.tags[i] })), best, tag, topic, known, sure, answer: sure ? pick(topic.responses) : "I do not understand..." };
+}
+/* ENGINE END */
+
+/* ---------- Page code ---------- */
+const $ = id => document.getElementById(id);
+function el(tag, props = {}, ...kids) { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; }
+const pct = v => v === null ? "n/a" : Math.round(v * 100) + "%";
+
+const GLOSS = {
+  "NLP": "Natural Language Processing: teaching computers to work with human language, like English.",
+  "token": "One piece of a sentence, usually a word. \"How are you?\" has the tokens How, are and you.",
+  "stemming": "Cutting a word down to its root. \"renting\" and \"rented\" both become \"rent\".",
+  "bag of words": "A list of 0s and 1s with one number for every word the bot knows. 1 means the word is in the sentence.",
+  "vocabulary": "All the different words the bot knows from its training sentences.",
+  "neural network": "A program made of layers of small number machines. It learns by changing its own numbers.",
+  "layer": "One column of nodes in the network. Numbers go in one side and come out the other.",
+  "epoch": "One full practice round over all the training sentences.",
+  "loss": "A score for how wrong the bot is. Lower is better.",
+  "accuracy": "The share of guesses that are right.",
+  "overfitting": "When a bot memorizes its practice sentences but does badly on new ones.",
+  "validation": "Sentences kept hidden during training. They check how the bot does on new sentences.",
+  "confidence": "How sure the bot is about its guess, shown as a percentage."
+};
+const T = (w, label) => `<span class="term" tabindex="0" data-tip="${GLOSS[w].replace(/"/g, "&quot;")}">${label || w}</span>`;
+$("glossary").innerHTML = Object.entries(GLOSS).map(([k, v]) => `<dt><b>${k}</b></dt><dd>${v}</dd>`).join("");
+
+// The real Python from the course (train.py and test.py), shown next to each step.
+const CODE = {
+  data: `def loadDataForTraining(fileName:str):
+    global DATA
+    with open('intents.json', 'r') as f:
+        intents = json.load(f)
+    all_words = []
+    tags = []
+    xy = []
+    # loop through each sentence in our intents patterns
+    for intent in intents['intents']:
+        tag = intent['tag']
+        # add to tag list
+        tags.append(tag)
+        for pattern in intent['patterns']:
+            # tokenize each word in the sentence
+            w = tokenize(pattern)
+            # add to our words list
+            all_words.extend(w)
+            # add to xy pair
+            xy.append((w, tag))`,
+  tokenize: `import nltk
+nltk.download('punkt')
+
+def tokenize(sentence):
+    """
+    split sentence into array of words/tokens
+    a token can be a word or punctuation character, or number
+    """
+    return nltk.word_tokenize(sentence)`,
+  stem: `from nltk.stem.porter import PorterStemmer
+stemmer = PorterStemmer()
+
+def stem(word):
+    """
+    stemming = find the root form of the word
+    examples:
+    words = ["organize", "organizes", "organizing"]
+    words = [stem(w) for w in words]
+    -> ["organ", "organ", "organ"]
+    """
+    return stemmer.stem(word.lower())
+
+# in loadDataForTraining: stem and lower each word, remove duplicates, sort
+ignore_words = ['?', '.', '!']
+all_words = [stem(w) for w in all_words if w not in ignore_words]
+all_words = sorted(set(all_words))`,
+  bag: `def bag_of_words(tokenized_sentence, words):
+    """
+    return bag of words array:
+    1 for each known word that exists in the sentence, 0 otherwise
+    example:
+    sentence = ["hello", "how", "are", "you"]
+    words = ["hi", "hello", "I", "you", "bye", "thank", "cool"]
+    bog   = [  0 ,    1 ,    0 ,   1 ,    0 ,    0 ,      0]
+    """
+    # stem each word
+    sentence_words = [stem(word) for word in tokenized_sentence]
+    # initialize bag with 0 for each word
+    bag = np.zeros(len(words), dtype=np.float32)
+    for idx, w in enumerate(words):
+        if w in sentence_words:
+            bag[idx] = 1
+    return bag`,
+  net: `class NeuralNet(nn.Module):
+    def __init__(self, input_size, hidden_size, num_classes):
+        super(NeuralNet, self).__init__()
+        self.l1 = nn.Linear(input_size, hidden_size)
+        self.l2 = nn.Linear(hidden_size, hidden_size)
+        self.l3 = nn.Linear(hidden_size, num_classes)
+        self.relu = nn.ReLU()
+
+    def forward(self, x):
+        out = self.l1(x)
+        out = self.relu(out)
+        out = self.l2(out)
+        out = self.relu(out)
+        out = self.l3(out)
+        # no activation and no softmax at the end
+        return out`,
+  train: `# Hyper-parameters
+num_epochs = 1000
+batch_size = 8
+learning_rate = 0.001
+hidden_size = 8
+
+MODEL = NeuralNet(input_size, hidden_size, output_size).to(device)
+criterion = nn.CrossEntropyLoss()
+optimizer = torch.optim.Adam(MODEL.parameters(), lr=learning_rate)
+for epoch in range(num_epochs):
+    for (words, labels) in train_loader:
+        # Forward pass
+        outputs = MODEL(words)
+        loss = criterion(outputs, labels)
+        # Backward and optimize
+        optimizer.zero_grad()
+        loss.backward()
+        optimizer.step()
+
+# Save the model (the web lesson saves the same information as JSON)
+torch.save(Modeldata, "ChatBot.pth")`,
+  predict: `def getPredictionsFromModel():
+    output = model(processed_data)
+    _, predicted = torch.max(output, dim=1)
+    tag = tags[predicted.item()]
+
+    probs = torch.softmax(output, dim=1)
+    prob = probs[0][predicted.item()]
+    if prob.item() > 0.75:
+        for intent in intents['intents']:
+            if tag == intent["tag"]:
+                result = random.choice(intent['responses'])
+    else:
+        result = "I do not understand..."`
+};
+const codeBox = text => el("details", {}, el("summary", {}, "Show me the code (Python)"), el("pre", { textContent: text }));
+
+/* ---------- Stepper and the four steps of application building ---------- */
+let step = 1, stage = 0, busy = false;
+const STEP_NAMES = ["Understand", "Data", "Train", "Test and use"];
+const LIFE = [["Understand the problem", "Know exactly what we want to solve."], ["Find a solution using technology", "NLP: a bot that reads text and answers it."], ["Train the model", "a. Get the data  b. Apply the algorithms  c. Test the model"], ["Implement the solution", "Chat with the bot and keep improving it."]];
+const LIFE_HERE = { 1: [0, 1], 2: [2], 3: [2], 4: [2, 3] };
+
+function go(n) {
+  if (busy) return;
+  step = n;
+  for (let i = 1; i <= 4; i++) $("s" + i).hidden = i !== n;
+  $("stepper").replaceChildren(...STEP_NAMES.map((name, i) => el("li", {}, el("button", {
+    className: i + 1 < n ? "done" : "", innerHTML: `<b>${i + 1}</b>${name}${i + 1 < n ? " ✓" : ""}`, onclick: () => go(i + 1)
+  }))));
+  $("stepper").children[n - 1].firstChild.setAttribute("aria-current", "step");
+  const here = LIFE_HERE[n];
+  $("lifecycle").replaceChildren(el("div", { className: "progress", role: "progressbar", ariaLabel: "Progress through the 4 steps" }, el("div", { style: `width:${n * 25}%` })),
+    ...LIFE.map(([t, d], i) => el("li", { className: here.includes(i) ? "here" : "" }, `${i + 1}. ${t}`, el("small", {}, d))));
+  if (n === 2) renderData();
+  if (n === 3) renderStage();
+  if (n === 4) renderTest();
+  $("stepper").scrollIntoView({ block: "start" });
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) go(+b.dataset.go); });
+
+/* ---------- Step 2: the data ---------- */
+function renderData() {
+  const rows = DATA.map(d => el("tr", {},
+    el("td", {}, el("b", {}, d.name), el("br"), el("code", {}, d.tag)),
+    el("td", {}, ...d.patterns.map(p => el("span", { className: "chip " + (p.src === "course" ? "" : p.src), textContent: p.text }))),
+    el("td", {}, ...d.responses.map(r => el("div", { textContent: "• " + r })))));
+  $("dataTable").replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...["Tag (topic)", "Patterns: what users type", "Responses: what the bot says"].map(h => el("th", {}, h)))), el("tbody", {}, ...rows)));
+  $("dataCount").textContent = `${DATA.length} tags, ${DATA.reduce((n, d) => n + d.patterns.length, 0)} patterns`;
+  $("raw").textContent = JSON.stringify({ intents: DATA.map(d => ({ tag: d.tag, patterns: d.patterns.map(p => p.text), responses: d.responses })) }, null, 2);
+  const keep = $("addTag").value;
+  for (const id of ["addTag", "fixTag"]) $(id).replaceChildren(...DATA.map(d => el("option", { value: d.tag, textContent: d.name })));
+  if (keep) $("addTag").value = keep;
+  $("code2").replaceChildren(codeBox(CODE.data));
+}
+$("rawBtn").onclick = () => {
+  const show = $("raw").hidden;
+  $("raw").hidden = !show; $("dataTable").hidden = show;
+  $("rawBtn").textContent = show ? "Show the table" : "Show raw JSON";
+  $("rawBtn").setAttribute("aria-pressed", show);
+};
+// Add a sentence or reply. Sentences added after the split always go to training.
+function addPattern(tag, text, src) {
+  const d = DATA.find(x => x.tag === tag);
+  if (d.patterns.some(p => p.text.toLowerCase() === text.toLowerCase())) return false;
+  d.patterns.push({ text, src });
+  if (split) split.train.push({ text, tag });
+  if (bot) stale = true;
+  return true;
+}
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  const tag = $("addTag").value, text = $("addText").value.trim(), kind = $("addKind").value, d = DATA.find(x => x.tag === tag);
+  if (!text) return $("addMsg").textContent = "Please type something to add.";
+  if (kind === "response") { d.responses.push(text); if (bot) stale = true; }
+  else if (!addPattern(tag, text, "you")) return $("addMsg").textContent = "The bot already has that sentence.";
+  $("addText").value = "";
+  renderData();
+  $("addMsg").textContent = `Stored! Added "${text}" as a ${kind} for "${d.name}". ${bot ? "Retrain the bot in Step 3 or 4 so it learns it." : ""}`;
 };
 
-for (const q of ["hi", "i want a rental car", "do you have bikes?", "do you sell pizza?"])
-  $("examples").append(el("button", { type: "button", textContent: q, onclick: () => { $("say").value = q; $("form").requestSubmit(); } }));
-
-function checkTrained() {
-  if (!bot) ended = false;
-  const ready = Boolean(bot) && !busy && !ended;
-  $("warn").textContent = ready ? "Type a question, or tap one of the examples. Type quit to end the chat." : ended ? "The chat has ended." : "First go to the Train tab and press Train the bot.";
-  $("say").disabled = $("ask").disabled = !ready;
-  for (const b of $("examples").children) b.disabled = !ready;
+/* ---------- Step 3: train, stage by stage ---------- */
+const STAGES = ["a. Tokenization", "b. Word roots", "c. Bag of words", "d. The network", "e. Training"];
+let sample = "I want to rent a car";
+function stageFrame(title, why, ...rest) {
+  const box = el("div");
+  box.innerHTML = `<h3>${title}</h3><div class="why"><b>What is happening and why?</b>${why}</div>`;
+  box.append(...rest);
+  return box;
 }
-function showTab(name) {
-  for (const n of ["train", "test"]) {
-    $(n).hidden = n !== name;
-    $(n === "train" ? "tabTrain" : "tabTest").setAttribute("aria-selected", n === name);
+function sampleInput(render) {
+  const input = el("input", { type: "text", value: sample, autocomplete: "off", ariaLabel: "Type a sentence" });
+  input.oninput = () => { sample = input.value; render(); };
+  const row = el("div", { className: "row" }, el("label", {}, "Type a sentence: "), input);
+  return row;
+}
+function renderStage() {
+  $("stages").replaceChildren(...STAGES.map((s, i) => el("button", { textContent: s, onclick: () => { stage = i; renderStage(); } })));
+  $("stages").children[stage].setAttribute("aria-current", "true");
+  const out = el("div");
+  let body;
+  if (stage === 0) {
+    body = stageFrame("a. Tokenization", `Computers do not read sentences like we do. First we split a sentence into pieces called ${T("token", "tokens")}, usually one per word. Now the bot can look at each word on its own.`);
+    const show = () => out.replaceChildren(el("p", {}, `${tokenize(sample).length} tokens:`), ...tokenize(sample).map(t => el("span", { className: "chip clue", textContent: t })),
+      el("p", { className: "note", textContent: "Punctuation such as ? is dropped, like the course code (it ignores ? . !)." }));
+    body.append(sampleInput(show), out); show();
+    body.append(codeBox(CODE.tokenize));
+  } else if (stage === 1) {
+    body = stageFrame("b. Word roots (stemming)", `"Rent", "renting" and "rented" mean nearly the same thing. ${T("stemming", "Stemming")} cuts each word to its root and makes it lowercase, so the bot treats them as one word. This means the bot needs fewer examples.`);
+    const show = () => out.replaceChildren(el("table", {}, el("thead", {}, el("tr", {}, ...["Token", "After lowercase and stemming"].map(h => el("th", {}, h)))),
+      el("tbody", {}, ...tokenize(sample).map(t => el("tr", {}, el("td", { textContent: t }), el("td", {}, el("b", { textContent: stem(t) })))))));
+    body.append(sampleInput(show), out); show();
+    body.append(el("p", { className: "note", textContent: "Try: renting, rented, rentals, cars, booking." }), codeBox(CODE.stem));
+  } else if (stage === 2) {
+    body = stageFrame("c. Bag of words", `A neural network only understands numbers. The bot makes a list of every word it knows, called the ${T("vocabulary")}. For a sentence, it writes <b>1</b> for each word that is in the sentence and <b>0</b> for each word that is not. This list is the ${T("bag of words", "bag of words")}. Order is ignored, like words dropped in a bag.`);
+    const show = () => {
+      const vocab = previewVocab(), set = new Set(words(sample)), unknown = [...set].filter(w => !vocab.includes(w));
+      out.replaceChildren(
+        el("p", {}, `The vocabulary has ${vocab.length} words. Blue cells are 1, the rest are 0.`),
+        el("div", { className: "grid", tabIndex: 0, ariaLabel: "Vocabulary grid" }, ...vocab.map(w => el("div", { className: "cell" + (set.has(w) ? " on" : ""), title: w }, w, el("b", {}, set.has(w) ? "1" : "0")))),
+        el("p", { innerHTML: "The vector the network receives:" }), el("div", { className: "vector", innerHTML: vocab.map(w => set.has(w) ? "<b>1</b>" : "0").join("") }),
+        el("p", { className: "note", textContent: unknown.length ? `Words the bot does not know are ignored: ${unknown.join(", ")}` : "The bot knows every word in this sentence." }));
+    };
+    body.append(sampleInput(show), out); show();
+    body.append(codeBox(CODE.bag));
+  } else if (stage === 3) {
+    const vocab = previewVocab().length;
+    body = stageFrame("d. The neural network", `The ${T("neural network")} is the part that learns. The bag of words goes in on the left. It passes through two ${T("layer", "hidden layers")} of ${HIDDEN} nodes. On the right is one node for each tag. The tag with the biggest number is the bot's guess. Training changes the strength of the lines to make the guesses better.`, netSvg(vocab));
+    body.append(codeBox(CODE.net));
+  } else {
+    body = stageE();
   }
-  if (name === "test") checkTrained();
+  $("stageBody").replaceChildren(body);
+  $("stageBack").textContent = stage === 0 ? "Back to the data" : "Back";
+  $("stageNext").textContent = stage === 4 ? "Next: test the bot" : "Next";
+  $("stageNext").disabled = stage === 4 && !bot;
 }
-$("tabTrain").onclick = () => showTab("train");
-$("tabTest").onclick = () => showTab("test");
+$("stageBack").onclick = () => busy || (stage === 0 ? go(2) : (stage--, renderStage()));
+$("stageNext").onclick = () => busy || (stage === 4 ? go(4) : (stage++, renderStage()));
+
+function netSvg(vocab) {
+  const cols = [70, 280, 490, 690], shown = [10, HIDDEN, HIDDEN, DATA.length], H = 360;
+  const ys = n => Array.from({ length: n }, (_, i) => 30 + (H - 60) * (n === 1 ? .5 : i / (n - 1)));
+  const pos = shown.map((n, c) => ys(n).map(y => [cols[c], y]));
+  let g = "";
+  for (let c = 0; c < 3; c++) for (const [x1, y1] of pos[c]) for (const [x2, y2] of pos[c + 1]) g += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#c5d0ee" stroke-width=".7"/>`;
+  const colour = ["#2748c9", "#7b4fd6", "#7b4fd6", "#3b9b4a"];
+  pos.forEach((col, c) => col.forEach(([x, y], i) => { g += `<circle cx="${x}" cy="${y}" r="9" fill="${colour[c]}"/>`; if (c === 3) g += `<text x="${x + 16}" y="${y + 4}" font-size="12" fill="#1d2540">${DATA[i].name}</text>`; }));
+  const label = (c, a, b) => `<text x="${cols[c]}" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="#1d2540">${a}</text><text x="${cols[c]}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#48527a">${b}</text>`;
+  const box = el("div", { className: "tablewrap" });
+  box.innerHTML = `<svg viewBox="0 0 900 ${H}" width="100%" role="img" aria-label="Diagram: input layer, two hidden layers of ${HIDDEN} nodes, and one output node per tag">${g}${label(0, "Input layer", `${vocab} nodes (10 shown)`)}${label(1, "Hidden layer 1", `${HIDDEN} nodes`)}${label(2, "Hidden layer 2", `${HIDDEN} nodes`)}${label(3, "Output layer", `${DATA.length} nodes: one per tag`)}</svg>`;
+  return box;
+}
+
+// A simple line chart drawn as SVG.
+function lineChart(series, yMax, fmt) {
+  const W = 460, H = 200, L = 42, R = 10, Tp = 10, B = 26, pw = W - L - R, ph = H - Tp - B;
+  const X = i => L + pw * i / (EPOCHS - 1), Y = v => Tp + ph * (1 - v / yMax);
+  let s = [0, .5, 1].map(f => `<line x1="${L}" x2="${W - R}" y1="${Y(yMax * f)}" y2="${Y(yMax * f)}" stroke="#e1e7f5"/><text x="${L - 5}" y="${Y(yMax * f) + 4}" text-anchor="end" font-size="11" fill="#48527a">${fmt(yMax * f)}</text>`).join("");
+  s += [0, 500, 1000].map(e => `<text x="${e === 0 ? L : e === 1000 ? W - R : L + pw / 2}" y="${H - 8}" text-anchor="${e === 0 ? "start" : e === 1000 ? "end" : "middle"}" font-size="11" fill="#48527a">${e}</text>`).join("");
+  for (const { values, color } of series) {
+    const pts = values.map((v, i) => v === null ? null : `${X(i).toFixed(1)},${Y(Math.min(v, yMax)).toFixed(1)}`).filter(Boolean).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Line chart over ${EPOCHS} epochs">${s}</svg>`;
+}
+function drawCharts(history) {
+  if (!$("lossChart")) return;
+  const maxLoss = Math.max(0.5, ...history.map(h => h.loss));
+  $("lossChart").innerHTML = lineChart([{ values: history.map(h => h.loss), color: "#d98a1f" }], Math.ceil(maxLoss * 2) / 2, v => v.toFixed(1));
+  $("accChart").innerHTML = lineChart([{ values: history.map(h => h.train), color: "#2748c9" }, { values: history.map(h => h.val), color: "#3b9b4a" }], 1, v => Math.round(v * 100) + "%");
+}
+function stageE() {
+  const box = stageFrame("e. Training", `Now the bot practices. In each ${T("epoch")} it guesses the tag of every training sentence, checks the real answer, and nudges its numbers to be less wrong. The ${T("loss")} should go down and the ${T("accuracy")} should go up. Training runs ${EPOCHS} epochs for real, on your computer. The bot trains on 80% of the sentences. The other 20% (${T("validation")}) stay hidden so we can test the bot on sentences it has never seen.`);
+  box.insertAdjacentHTML("beforeend", `
+    <div class="row"><button id="trainBtn">${bot ? "Train again" : "Train the bot"}</button><span id="epochTxt" class="note" aria-live="polite"></span></div>
+    <div class="progress" role="progressbar" aria-label="Training progress" aria-valuemin="0" aria-valuemax="100"><div id="bar"></div></div>
+    <div class="charts">
+      <div class="chart"><b>Loss (lower is better)</b><div id="lossChart"></div><div class="legend"><span style="color:#d98a1f">━ loss</span></div></div>
+      <div class="chart"><b>Accuracy (higher is better)</b><div id="accChart"></div><div class="legend"><span style="color:#2748c9">━ training</span><span style="color:#3b9b4a">━ validation (new sentences)</span></div></div>
+    </div>
+    <div id="fileBox"></div>`);
+  setTimeout(() => {
+    $("trainBtn").onclick = () => runTraining((e, h) => {
+      $("epochTxt").textContent = `Epoch ${e}/${EPOCHS} · loss ${h.at(-1).loss.toFixed(3)} · training accuracy ${pct(h.at(-1).train)} · validation accuracy ${pct(h.at(-1).val)}`;
+      $("bar").style.width = e / EPOCHS * 100 + "%";
+      drawCharts(h);
+    }).then(() => { renderStage(); });
+    if (bot) { drawCharts(bot.history); fileInfo(); $("bar").style.width = "100%"; $("epochTxt").textContent = `Done. ${EPOCHS} epochs. Training accuracy ${pct(bot.trainAcc)}, validation accuracy ${pct(bot.valAcc)}.`; }
+  });
+  box.append(codeBox(CODE.train));
+  return box;
+}
+// What the Python app saves in ChatBot.pth, as JSON.
+function modelFile(m) {
+  return { model_state: m.net.map(L => L.w), input_size: m.vocab.length, hidden_size: HIDDEN, output_size: m.tags.length, all_words: m.vocab, tags: m.tags };
+}
+function fileInfo() {
+  const text = JSON.stringify(modelFile(bot)), kb = (new Blob([text]).size / 1024).toFixed(1);
+  const dl = el("button", { className: "ghost", textContent: "Download ChatBot.json", onclick: () => {
+    const a = el("a", { href: URL.createObjectURL(new Blob([text], { type: "application/json" })), download: "ChatBot.json" });
+    document.body.append(a); a.click(); a.remove();
+  } });
+  $("fileBox").replaceChildren(el("div", { className: "good" }, `Model saved in the page as `, el("b", {}, "ChatBot.json"), ` (${kb} KB). `, dl,
+    el("p", { className: "note", textContent: "The Python lesson saves ChatBot.pth, a PyTorch file. A web page cannot write that format, so this lesson saves the same information (weights, words and tags) as JSON." })));
+}
+
+// Train and keep the result. Remembers the old scores so we can show the change.
+async function runTraining(onProgress) {
+  busy = true;
+  document.querySelectorAll("button").forEach(b => b.disabled = true);
+  previous = bot ? { trainAcc: bot.trainAcc, valAcc: bot.valAcc } : null;
+  try { bot = await trainModel(onProgress); stale = false; }
+  finally { busy = false; document.querySelectorAll("button").forEach(b => b.disabled = false); }
+}
+
+/* ---------- Step 4: test and use ---------- */
+let ended = false, lastQuestion = "";
+function renderTest() {
+  $("noModel").hidden = !!bot; $("testBody").hidden = !bot; $("stale").hidden = !(bot && stale);
+  if (!bot) return;
+  const v = bot.valAcc, t = bot.trainAcc;
+  const change = previous ? `Before retraining: training ${pct(previous.trainAcc)}, validation ${pct(previous.valAcc)}.` : "";
+  const gap = t - v > 0.15 ? "The bot does much better on sentences it practiced than on new ones. This gap is called " + T("overfitting") + "." : "";
+  const res = $("results");
+  res.innerHTML = `<div class="stats">
+      <div class="stat"><b>${pct(t)}</b>${T("accuracy", "training accuracy")}<br><small>${Math.round(t * bot.trN)} of ${bot.trN} practice sentences</small></div>
+      <div class="stat"><b>${pct(v)}</b>${T("validation", "validation accuracy")}<br><small>${Math.round(v * bot.vaN)} of ${bot.vaN} new sentences</small></div>
+      <div class="stat"><b>${bot.vocab.length}</b>words the bot knows<br><small>${bot.tags.length} tags</small></div></div>
+    <p>These numbers were measured just now by checking the real answers. They change a little each time you train, because the network starts with random numbers. ${change} ${gap}</p>
+    <p class="note">Only ${bot.vaN} sentences are held out, so each one moves the score by about ${Math.round(100 / bot.vaN)} points. Words that only appear in held-out sentences are unknown to the bot.</p>`;
+  const rows = bot.perTag.map(r => el("tr", {}, el("td", {}, DATA.find(d => d.tag === r.tag).name), el("td", {}, `${r.trOk} / ${r.trN}`), el("td", {}, r.vaN ? `${r.vaOk} / ${r.vaN}` : "none held out")));
+  const miss = bot.missed.length ? el("div", {}, el("p", {}, "New sentences the bot got wrong:"), el("ul", {}, ...bot.missed.map(m => el("li", { textContent: `"${m.text}" → bot said ${m.got}, should be ${m.want}` })))) : el("p", {}, "The bot got every new sentence right this time.");
+  res.append(el("details", {}, el("summary", {}, "Accuracy for each tag"), el("div", { className: "tablewrap" }, el("table", {}, el("thead", {}, el("tr", {}, ...["Tag", "Training right", "Validation right"].map(h => el("th", {}, h)))), el("tbody", {}, ...rows))), miss));
+  if (!$("chat").children.length) say("sys", "Say hello to Rent-A-car. Tap an example or type your own question.");
+  $("code4").replaceChildren(codeBox(CODE.predict));
+  checkChat();
+}
+function checkChat() { $("say").disabled = $("ask").disabled = ended; for (const b of $("examples").children) b.disabled = ended; }
+function say(kind, text, ...extra) {
+  const m = el("div", { className: "msg " + kind });
+  if (kind === "bot") m.append(el("span", { className: "name" }, "Rent-A-car"));
+  m.append(text, ...extra);
+  $("chat").append(m); $("chat").scrollTop = $("chat").scrollHeight;
+}
+function decision(q, r) {
+  const roots = tokenize(q).map(raw => { const root = stem(raw), known = bot.vocab.includes(root); return el("span", { className: "chip " + (known ? "clue" : "new") }, root === raw.toLowerCase() ? raw : `${raw} → ${root}`); });
+  const hits = bot.vocab.filter((w, i) => r.x[i]);
+  const name = r.topic ? r.topic.name : r.tag;
+  const why = r.sure ? `More than ${THRESHOLD * 100}% sure, so the bot answers.`
+    : !r.known ? "No known words, so the bot does not guess."
+    : r.tag === "unknown" ? "This looks like something the bot was not taught."
+    : `Not more than ${THRESHOLD * 100}% sure, so the bot uses the fallback.`;
+  const d = el("details", { className: "decide", open: true }, el("summary", {}, "How the bot decided"));
+  const li = (...k) => el("li", {}, ...k);
+  const meter = el("div", { className: "meter" }, el("div", { className: r.sure ? "ok" : "", style: `width:${Math.round(r.best * 100)}%` }), el("i", { title: "75% line" }));
+  d.append(el("ol", {},
+    li(el("b", {}, "Tokens and roots: "), ...roots, el("br"), el("small", {}, "Blue = the bot knows this word. Orange = new to the bot.")),
+    li(el("b", {}, "Bag of words: "), `${hits.length} of ${bot.vocab.length} vocabulary cells are 1`, hits.length ? ": " + hits.join(", ") : "."),
+    li(el("b", {}, "Predicted tag: "), `${name} (${r.tag}), confidence ${Math.round(r.best * 100)}%`, meter, el("small", {}, "Top 3: " + r.top.map(t => `${t.tag} ${Math.round(t.p * 100)}%`).join(", ") + ". The black line is 75%.")),
+    li(el("b", {}, "Reply: "), why)));
+  return d;
+}
+$("chatForm").onsubmit = e => {
+  e.preventDefault();
+  const q = $("say").value.trim();
+  if (!q || !bot || busy || ended) return;
+  $("say").value = ""; lastQuestion = q;
+  $("chat").querySelectorAll("details.decide").forEach(d => d.open = false);
+  say("me", q);
+  if (q.toLowerCase() === "quit") {
+    ended = true; checkChat();
+    return say("sys", "The chat has ended. ", el("button", { type: "button", className: "ghost", textContent: "Start again", onclick: () => { ended = false; $("chat").replaceChildren(); say("sys", "A new chat. Ask anything."); checkChat(); } }));
+  }
+  const r = think(bot, q);
+  say("bot", r.answer, decision(q, r));
+};
+for (const q of ["hi", "i want a rental car", "do you have bikes?", "wher is the stor", "do you sell pizza?"])
+  $("examples").append(el("button", { type: "button", className: "ghost", textContent: q, onclick: () => { $("say").value = q; $("chatForm").requestSubmit(); } }));
+
+// Continuous improvement: add the sentence the bot got wrong, retrain, compare.
+async function retrain(msgBox) {
+  await runTraining((e, h) => { msgBox.textContent = `Retraining... epoch ${e}/${EPOCHS}`; });
+  say("sys", "The bot was retrained.");
+  renderTest();
+}
+$("useLast").onclick = () => { $("fixText").value = lastQuestion; };
+$("fixForm").onsubmit = async e => {
+  e.preventDefault();
+  const text = $("fixText").value.trim(), tag = $("fixTag").value;
+  if (!text) return $("fixMsg").textContent = "Type the sentence the bot got wrong, or tap Use my last question.";
+  if (!addPattern(tag, text, "you")) return $("fixMsg").textContent = "The bot already has that sentence.";
+  $("fixText").value = "";
+  await retrain($("fixMsg"));
+  const r = think(bot, text), now = r.tag === tag;
+  $("fixMsg").textContent = `Done. Validation accuracy: ${pct(previous.valAcc)} → ${pct(bot.valAcc)}. Training accuracy: ${pct(previous.trainAcc)} → ${pct(bot.trainAcc)}. The bot now ${now ? "gets" : "still misses"} "${text}" (${r.tag}, ${Math.round(r.best * 100)}%).`;
+};
+$("staleBtn").onclick = async () => { const m = $("staleMsg"), old = m.textContent; await retrain(m); m.textContent = old; };
+
+go(1);
 </script>
 </body>
 </html>
